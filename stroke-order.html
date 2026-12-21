@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>笔顺 Stroke Order</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.7.3/dist/hanzi-writer.min.js"></script>
+<script src="words.js"></script>
+<style>
+  :root {
+    --paper:#EAF6F6; --line:#CDEAE9; --card:#fff; --ink:#0F3B3E; --soft:#5C8386;
+    --coral:#E0714F; --jade:#1E8A85; --jade-soft:#D6F1EC; --sky:#2E7DAF; --sky-soft:#DBEEF8;
+    --shadow:0 10px 26px rgba(15,59,62,.10);
+    color-scheme: light; box-sizing:border-box;
+    padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box}
+  html{scroll-padding-top:env(safe-area-inset-top,0px)}
+  body{margin:0;min-height:100%;display:flex;justify-content:center;color:var(--ink);
+    font-family:'Nunito',-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;-webkit-font-smoothing:antialiased;
+    background:radial-gradient(circle at 12% 8%,rgba(255,255,255,.9),rgba(255,255,255,0) 40%),linear-gradient(180deg,#F1FAF9,#DFF3F1 45%,#CDEBE8);
+    background-attachment:fixed;overflow-x:hidden}
+  .bubble{position:fixed;border-radius:50%;pointer-events:none;z-index:0;animation:bob 7s ease-in-out infinite;
+    background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95),rgba(207,238,236,.35) 70%)}
+  .b1{width:60px;height:60px;left:5%;top:9%}.b2{width:30px;height:30px;right:9%;top:20%;animation-delay:.6s}
+  .b3{width:44px;height:44px;left:12%;bottom:12%;animation-delay:1.2s}
+  @keyframes bob{50%{transform:translateY(-14px)}}
+  #app{width:100%;max-width:480px;padding:22px 18px 36px;position:relative;z-index:1}
+  .badge{display:inline-flex;gap:6px;background:var(--jade-soft);color:var(--jade);font-weight:700;font-size:13px;padding:5px 12px;border-radius:999px;margin-bottom:12px}
+  h1{font-family:'Baloo 2',sans-serif;font-size:27px;line-height:1.18;margin:0 0 6px;font-weight:800}
+  .sub{color:var(--soft);font-size:14.5px;line-height:1.5;margin:0 0 16px}
+  .hanzi{font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif}
+  .card{background:var(--card);border-radius:22px;box-shadow:var(--shadow);padding:16px}
+  .stage{margin-bottom:16px;text-align:center;min-height:140px}
+  .hint{color:var(--soft);font-weight:700;padding:34px 8px;font-size:15px}
+  .chars{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .cell{text-align:center}
+  .box{border:2px solid var(--line);border-radius:12px;transition:border-color .2s,box-shadow .2s;
+    background-image:linear-gradient(to right,transparent calc(50% - .5px),var(--line) calc(50% - .5px),var(--line) calc(50% + .5px),transparent calc(50% + .5px)),
+      linear-gradient(to bottom,transparent calc(50% - .5px),var(--line) calc(50% - .5px),var(--line) calc(50% + .5px),transparent calc(50% + .5px))}
+  .box svg{display:block;touch-action:none}
+  .cell.active .box{border-color:var(--coral);box-shadow:0 0 0 4px rgba(224,113,79,.18)}
+  .cell.done .box{border-color:var(--jade)}
+  .py{font-family:'Baloo 2',sans-serif;font-weight:700;font-size:15px;color:var(--soft);margin-top:4px}
+  .cell.active .py{color:var(--coral)}
+  .wordline{margin-top:12px;font-family:'Baloo 2',sans-serif}
+  .wordline b{font-size:20px;color:var(--ink)} .wordline span{color:var(--soft);font-size:14px;margin-left:6px}
+  .status{margin-top:6px;min-height:22px;font-weight:800;color:var(--sky);font-size:14px}
+  .controls{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+  .btn{font-family:'Baloo 2',sans-serif;font-weight:700;font-size:14.5px;border:none;border-radius:999px;padding:10px 18px;cursor:pointer;
+    background:var(--sky-soft);color:var(--sky)}
+  .btn.main{background:var(--coral);color:#FFF6E8}.btn.on{background:var(--jade);color:#fff}
+  .btn:active{transform:scale(.96)}.btn[disabled]{opacity:.45}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .chip{font-family:'Nunito',sans-serif;font-weight:700;font-size:13.5px;padding:8px 14px;border-radius:999px;border:2px solid var(--line);background:var(--paper);color:var(--soft);cursor:pointer}
+  .chip.active{background:var(--jade);border-color:var(--jade);color:#fff}
+  .count{color:var(--soft);font-size:13px;margin:0 0 8px;font-weight:700}
+  .words{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+  .wbtn{font-family:'Noto Sans SC',sans-serif;font-weight:700;font-size:18px;padding:10px 4px;border-radius:12px;border:2px solid transparent;
+    background:var(--card);color:var(--ink);cursor:pointer;box-shadow:0 2px 6px rgba(15,59,62,.08)}
+  .wbtn.sel{background:var(--sky-soft);border-color:var(--sky);color:var(--sky)}
+  .wbtn:active{transform:scale(.95)}
+  .hidden{display:none!important}
+  .foot{margin-top:22px;color:var(--soft);font-size:11.5px;line-height:1.5;text-align:center}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bubble b1"></div><div class="bubble b2"></div><div class="bubble b3"></div>
+<div id="app">
+  <a href="index.html" style="color:var(--sky);font-weight:800;font-size:13px;text-decoration:none;display:inline-block;margin-bottom:10px">← Back to Word Challenge</a><br>
+  <span class="badge">✍️ 笔顺 Stroke Order</span>
+  <h1>Watch it. Hear it. Write it.</h1>
+  <p class="sub">Pick a word. Each character is drawn stroke by stroke while it is read aloud.</p>
+
+  <div class="card stage" id="stage">
+    <div class="hint" id="hint">Loading words…</div>
+    <div class="chars" id="chars"></div>
+    <div class="wordline hidden" id="wordline"></div>
+    <div class="status" id="status"></div>
+    <div class="controls" id="controls" style="display:none">
+      <button class="btn main" id="play">▶ Play again</button>
+      <button class="btn" id="slow">🐢 Slow</button>
+      <button class="btn" id="trace">✍️ Trace it</button>
+    </div>
+  </div>
+
+  <div class="chips" id="chips"></div>
+  <p class="count" id="count"></p>
+  <div class="words" id="words"></div>
+  <p class="foot">Stroke data: Hanzi Writer / Make Me a Hanzi (Arphic Public License).</p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  let WORDS = [];
+  const $ = id => document.getElementById(id);
+  let chapter = "all", cur = null, writers = [], runId = 0, slow = false, voice = null;
+
+  function pickVoice(){
+    try {
+      const vs = speechSynthesis.getVoices();
+      voice = vs.find(v => /^zh[-_]CN/i.test(v.lang)) || vs.find(v => /^zh/i.test(v.lang)) || null;
+    } catch(e) {}
+  }
+  pickVoice();
+  try { speechSynthesis.onvoiceschanged = pickVoice; } catch(e) {}
+
+  function say(text){
+    return new Promise(res => {
+      try {
+        if (!("speechSynthesis" in window)) return res();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "zh-CN"; u.rate = 0.8;
+        if (voice) u.voice = voice;
+        let done = false;
+        const fin = () => { if (!done) { done = true; res(); } };
+        u.onend = fin; u.onerror = fin;
+        setTimeout(fin, 3500);
+        speechSynthesis.speak(u);
+      } catch(e) { res(); }
+    });
+  }
+  function stopSpeech(){ try { speechSynthesis.cancel(); } catch(e) {} }
+
+  let chapters = [];
+
+  function renderChips(){
+    const wrap = $("chips");
+    wrap.innerHTML = "";
+    ["all"].concat(chapters).forEach(c => {
+      const b = document.createElement("button");
+      b.className = "chip" + (String(c) === String(chapter) ? " active" : "");
+      b.textContent = c === "all" ? "全部 All" : "第" + c + "课";
+      b.onclick = () => { chapter = c; renderChips(); renderWords(); };
+      wrap.appendChild(b);
+    });
+  }
+
+  function renderWords(){
+    const list = WORDS.filter(w => chapter === "all" || w.c === chapter);
+    $("count").textContent = list.length + " words";
+    const wrap = $("words");
+    wrap.innerHTML = "";
+    list.forEach(w => {
+      const b = document.createElement("button");
+      b.className = "wbtn" + (cur && cur.h === w.h ? " sel" : "");
+      b.textContent = w.h;
+      b.onclick = () => { selectWord(w); window.scrollTo({ top: 0, behavior: "smooth" }); };
+      wrap.appendChild(b);
+    });
+  }
+
+  function buildStage(){
+    stopSpeech(); runId++;
+    const chars = Array.from(cur.h);
+    const n = chars.length;
+    const cols = n === 4 ? 2 : n;
+    const gap = 8;
+    const avail = Math.min($("stage").clientWidth - 32, 440);
+    const per = Math.max(70, Math.min(180, Math.floor((avail - gap * (cols - 1)) / cols) - 4));
+    const parts = cur.p.split(/[\s-]+/);
+    const holder = $("chars");
+    holder.innerHTML = "";
+    $("hint").style.display = "none";
+    writers = [];
+    chars.forEach((ch, i) => {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      const box = document.createElement("div");
+      box.className = "box";
+      box.style.width = box.style.height = (per + 4) + "px";
+      const py = document.createElement("div");
+      py.className = "py";
+      py.textContent = parts.length === n ? parts[i] : "\u00A0";
+      cell.appendChild(box); cell.appendChild(py);
+      holder.appendChild(cell);
+      writers.push(HanziWriter.create(box, ch, {
+        width: per, height: per, padding: 8,
+        strokeColor: "#0F3B3E", radicalColor: "#E0714F", outlineColor: "#CDEAE9",
+        highlightColor: "#2E7DAF", drawingColor: "#1E8A85",
+        strokeAnimationSpeed: slow ? 0.55 : 1.1, delayBetweenStrokes: 220, strokeFadeDuration: 250,
+        ...(window.__strokeLoader ? { charDataLoader: window.__strokeLoader } : {})
+      }));
+    });
+    const wl = $("wordline");
+    wl.classList.remove("hidden");
+    wl.innerHTML = '<b class="hanzi"></b><span></span>';
+    wl.firstChild.textContent = cur.h + "  " + (parts.length === n ? "" : cur.p);
+    wl.lastChild.textContent = cur.e;
+    $("controls").style.display = "flex";
+    $("status").textContent = "";
+  }
+
+  function setCells(active, doneUpTo){
+    Array.from($("chars").children).forEach((c, i) => {
+      c.classList.toggle("active", i === active);
+      c.classList.toggle("done", i < doneUpTo);
+    });
+  }
+
+  async function play(){
+    if (!cur) return;
+    const id = ++runId;
+    stopSpeech();
+    const chars = Array.from(cur.h);
+    $("trace").classList.remove("on");
+    $("status").textContent = "Loading strokes…";
+    const datas = await Promise.all(writers.map(w => w.getCharacterData().then(d => d, () => null)));
+    if (id !== runId) return;
+    const missing = chars.filter((c, i) => !datas[i]);
+    await Promise.all(writers.map((w, i) => datas[i] ? new Promise(r => { w.cancelQuiz(); w.hideCharacter({ duration: 0, onComplete: r }); }) : null));
+    let sum = 0;
+    for (let i = 0; i < chars.length; i++){
+      if (id !== runId) return;
+      setCells(i, i);
+      const speech = say(chars[i]);
+      if (!datas[i]){ $("status").textContent = "No stroke data for " + chars[i]; await speech; continue; }
+      const total = datas[i].strokes.length;
+      sum += total;
+      for (let s = 0; s < total; s++){
+        if (id !== runId) return;
+        $("status").textContent = (chars.length > 1 ? "字 " + (i + 1) + "/" + chars.length + " · " : "") + "第 " + (s + 1) + " 画 / 共 " + total + " 画";
+        await new Promise(r => writers[i].animateStroke(s, { onComplete: r }));
+      }
+      await speech;
+    }
+    if (id !== runId) return;
+    setCells(-1, chars.length);
+    $("status").textContent = "✓ 完成！" + sum + " strokes" + (missing.length ? " (no data: " + missing.join("") + ")" : "");
+    if (chars.length > 1) await say(cur.h);
+  }
+
+  function trace(){
+    if (!cur) return;
+    ++runId; stopSpeech();
+    const chars = Array.from(cur.h);
+    let finished = 0;
+    $("trace").classList.add("on");
+    $("status").textContent = "✍️ Trace each stroke with your finger";
+    setCells(-1, 0);
+    writers.forEach((w, i) => {
+      w.hideCharacter({ duration: 0 });
+      w.quiz({
+        showHintAfterMisses: 2, highlightOnComplete: true,
+        onComplete: () => {
+          finished++;
+          const cell = $("chars").children[i];
+          if (cell) cell.classList.add("done");
+          if (finished === chars.length){
+            $("status").textContent = "🎉 太棒了！Well done!";
+            say(cur.h);
+          }
+        }
+      });
+    });
+  }
+
+  function selectWord(w){
+    cur = w;
+    renderWords();
+    buildStage();
+    play();
+  }
+
+  $("play").onclick = play;
+  $("trace").onclick = trace;
+  $("slow").onclick = () => {
+    slow = !slow;
+    $("slow").classList.toggle("on", slow);
+    if (cur){ buildStage(); play(); }
+  };
+  let rt;
+  window.addEventListener("resize", () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => { if (cur){ buildStage(); setCells(-1, Array.from(cur.h).length); } }, 250);
+  });
+
+  if (typeof HanziWriter === "undefined"){
+    $("hint").textContent = "Could not load the stroke library. Please check your connection and reload.";
+  }
+  function boot(){
+    $("hint").textContent = "Loading words…";
+    window.loadWords().then(words => {
+      WORDS = words;
+      chapters = Array.from(new Set(WORDS.map(w => w.c))).sort((a, b) => a - b);
+      $("hint").textContent = "👇 Tap a word below to begin";
+      renderChips();
+      renderWords();
+    }).catch(err => {
+      $("hint").innerHTML = (err && err.message === "NO_URL")
+        ? "Setup needed: paste your Google Sheet link into words.js."
+        : "Couldn’t load the word list. <button class=\"btn\" id=\"retry\">Retry</button>";
+      const r = $("retry"); if (r) r.onclick = boot;
+    });
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

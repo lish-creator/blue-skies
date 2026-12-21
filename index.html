@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>华文词语 Word Challenge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,700&family=Noto+Sans+SC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #EAF6F6;
+    --paper-line: #CDEAE9;
+    --card: #FFFFFF;
+    --ink: #0F3B3E;
+    --ink-soft: #5C8386;
+    --seal: #E0714F;
+    --seal-dark: #C0583A;
+    --gold: #D9A24E;
+    --gold-soft: #FBEAD1;
+    --jade: #1E8A85;
+    --jade-soft: #D6F1EC;
+    --sky: #2E7DAF;
+    --sky-soft: #DBEEF8;
+    --wrong: #C1503D;
+    --wrong-soft: #FBE2DA;
+    --radius-lg: 22px;
+    --radius-md: 14px;
+    --shadow: 0 10px 26px rgba(15, 59, 62, 0.10);
+    color-scheme: light;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  body {
+    background:
+      radial-gradient(circle at 12% 8%, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0) 40%),
+      linear-gradient(180deg, #F1FAF9 0%, #DFF3F1 45%, #CDEBE8 100%);
+    color: var(--ink);
+    font-family: 'Nunito', -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    min-height: 100%;
+    display: flex;
+    justify-content: center;
+    -webkit-font-smoothing: antialiased;
+    position: relative;
+    overflow-x: hidden;
+  }
+  .bubble {
+    position: fixed;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.95), rgba(207,238,236,0.35) 70%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.6);
+    pointer-events: none;
+    z-index: 0;
+    animation: bob 7s ease-in-out infinite;
+  }
+  .bubble.b1 { width: 64px; height: 64px; left: 6%; top: 10%; animation-duration: 8s; }
+  .bubble.b2 { width: 34px; height: 34px; right: 10%; top: 18%; animation-duration: 6.5s; animation-delay: .6s; }
+  .bubble.b3 { width: 46px; height: 46px; left: 14%; bottom: 14%; animation-duration: 9s; animation-delay: 1.2s; }
+  .bubble.b4 { width: 22px; height: 22px; right: 16%; bottom: 26%; animation-duration: 5.5s; animation-delay: .3s; }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+  .wave-divider { position: relative; margin: -8px -18px 18px; line-height: 0; }
+  .wave-divider svg { width: 100%; height: 40px; display: block; }
+  .hanzi { font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+  .display { font-family: 'Baloo 2', 'Nunito', sans-serif; }
+
+  #app { width: 100%; max-width: 480px; min-height: 100%; padding: 22px 18px 32px; position: relative; z-index: 1; }
+
+  /* ---------- Top bar ---------- */
+  .topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; min-height: 34px; }
+  .topbar .back {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1.5px solid var(--paper-line); background: var(--card); color: var(--ink-soft);
+    display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; flex-shrink: 0;
+  }
+  .progress-track { flex: 1; height: 10px; border-radius: 6px; background: var(--paper-line); overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--gold), var(--seal)); width: 0%; transition: width .35s ease; }
+  .streak-pill { display: flex; align-items: center; gap: 4px; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 14px; color: var(--seal); flex-shrink: 0; }
+
+  /* ---------- Home screen ---------- */
+  .hero { text-align: left; padding: 6px 2px 16px; }
+  .hero .eyebrow-badge {
+    display: inline-flex; align-items: center; gap: 6px; background: var(--jade-soft); color: var(--jade);
+    font-weight: 700; font-size: 13px; padding: 5px 12px; border-radius: 999px; margin-bottom: 14px;
+  }
+  .hero h1 { font-family: 'Baloo 2', sans-serif; font-size: 27px; line-height: 1.18; margin: 0 0 8px; font-weight: 800; }
+  .hero p { color: var(--ink-soft); font-size: 14.5px; line-height: 1.5; margin: 0; max-width: 36ch; }
+
+  /* ---------- Scope picker ---------- */
+  .scope-card {
+    background: var(--card);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    padding: 18px 18px 16px;
+    margin-bottom: 22px;
+  }
+  .scope-label {
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    margin: 0 0 9px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .scope-group + .scope-group { margin-top: 16px; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 13.5px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 2px solid var(--paper-line);
+    background: var(--paper);
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: all .12s ease;
+  }
+  .chip.active {
+    background: var(--jade);
+    border-color: var(--jade);
+    color: #fff;
+  }
+  .chip:active { transform: scale(0.96); }
+  .scope-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1.5px dashed var(--paper-line);
+  }
+  .scope-count { font-size: 13.5px; color: var(--ink-soft); }
+  .scope-count b { color: var(--jade); font-family: 'Baloo 2', sans-serif; font-size: 15px; }
+  .scope-count.warn b, .scope-count.warn { color: var(--wrong); }
+  .scope-reset {
+    font-family: 'Baloo 2', sans-serif;
+    font-weight: 700;
+    font-size: 12.5px;
+    color: var(--sky);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+  }
+
+  .stats-row { display: flex; gap: 10px; margin: 0 0 20px; }
+  .stat-card { flex: 1; background: var(--card); border-radius: var(--radius-md); padding: 12px 10px; text-align: center; box-shadow: var(--shadow); }
+  .stat-card .num { font-family: 'Baloo 2', sans-serif; font-size: 22px; font-weight: 800; color: var(--seal); }
+  .stat-card .lbl { font-size: 11.5px; color: var(--ink-soft); margin-top: 2px; }
+
+  .mode-list { display: flex; flex-direction: column; gap: 14px; }
+  .mode-card {
+    background: var(--card); border-radius: var(--radius-lg); padding: 18px; box-shadow: var(--shadow);
+    display: flex; align-items: center; gap: 14px; cursor: pointer; border: 2px solid transparent;
+    transition: transform .12s ease, border-color .12s ease, opacity .12s ease; text-align: left;
+  }
+  .mode-card:active { transform: scale(0.98); }
+  .mode-card.disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+  .mode-card .stamp {
+    width: 52px; height: 52px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 24px;
+    font-family: 'Noto Sans SC', sans-serif; font-weight: 700; color: #fff;
+  }
+  .mode-card.m-meaning .stamp { background: var(--seal); }
+  .mode-card.m-pinyin .stamp { background: var(--sky); }
+  .mode-card.m-explain .stamp { background: var(--gold); }
+  .mode-card.m-bubble .stamp { background: var(--jade); }
+  .mode-card.m-wordsearch .stamp { background: #6B5CA5; }
+  .mode-card.m-stroke .stamp { background: var(--seal); }
+  .mode-card .body { flex: 1; }
+  .mode-card h3 { font-family: 'Baloo 2', sans-serif; margin: 0 0 3px; font-size: 17px; font-weight: 700; }
+  .mode-card p { margin: 0; font-size: 13px; color: var(--ink-soft); line-height: 1.4; }
+  .mode-card .chev { color: var(--paper-line); font-size: 20px; flex-shrink: 0; }
+
+  /* ---------- Question screen ---------- */
+  .q-wrap { display: flex; flex-direction: column; min-height: calc(100vh - 90px); }
+  .q-card { background: var(--card); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 30px 20px 26px; text-align: center; margin-bottom: 22px; position: relative; }
+  .q-kicker { font-size: 12.5px; color: var(--ink-soft); font-weight: 700; margin-bottom: 14px; }
+  .q-hanzi { font-size: 54px; font-weight: 700; line-height: 1.1; letter-spacing: 1px; margin-bottom: 8px; word-break: break-word; }
+  .q-sub { font-size: 14px; color: var(--ink-soft); }
+  .replay-btn {
+    margin-top: 12px;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--sky);
+    background: var(--sky-soft);
+    border: none;
+    border-radius: 999px;
+    padding: 7px 14px;
+    cursor: pointer;
+  }
+  .replay-btn:active { transform: scale(0.96); }
+  .answers { display: flex; flex-direction: column; gap: 10px; }
+  .answer-btn {
+    background: var(--card); border: 2px solid var(--paper-line); border-radius: var(--radius-md);
+    padding: 14px 16px; font-family: 'Nunito', sans-serif; font-size: 15.5px; font-weight: 700;
+    color: var(--ink); text-align: left; cursor: pointer; transition: border-color .12s ease, transform .08s ease, background .12s ease;
+  }
+  .answer-btn:active { transform: scale(0.985); }
+  .answer-btn.correct { background: var(--jade-soft); border-color: var(--jade); color: var(--jade); }
+  .answer-btn.wrong { background: var(--wrong-soft); border-color: var(--wrong); color: var(--wrong); }
+  .answer-btn[disabled] { cursor: default; }
+  .answer-btn.dim { opacity: 0.45; }
+
+  .feedback-bar { margin-top: auto; padding-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; }
+  .feedback-msg { font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 16px; opacity: 0; transform: translateY(6px); transition: opacity .2s ease, transform .2s ease; }
+  .feedback-msg.show { opacity: 1; transform: translateY(0); }
+  .feedback-msg.ok { color: var(--jade); }
+  .feedback-msg.no { color: var(--wrong); }
+  .next-btn {
+    font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 15px; background: var(--seal); color: #FFF6E8;
+    border: none; border-radius: 999px; padding: 12px 22px; cursor: pointer; opacity: 0; pointer-events: none;
+    transform: translateY(6px); transition: opacity .2s ease, transform .2s ease; flex-shrink: 0;
+  }
+  .next-btn.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+
+  /* ---------- Results screen ---------- */
+  .result-wrap { text-align: center; padding-top: 20px; }
+  .seal-stamp {
+    width: 108px; height: 108px; margin: 0 auto 18px; border-radius: 50%; border: 4px solid var(--seal); color: var(--seal);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'Noto Sans SC', sans-serif; transform: rotate(-6deg);
+  }
+  .seal-stamp .big { font-size: 30px; font-weight: 900; line-height: 1; }
+  .seal-stamp .small { font-size: 11px; font-weight: 700; margin-top: 2px; }
+  .result-wrap h2 { font-family: 'Baloo 2', sans-serif; font-size: 24px; margin: 0 0 6px; }
+  .result-wrap .score-line { font-size: 15px; color: var(--ink-soft); margin-bottom: 22px; }
+  .result-wrap .score-line b { color: var(--ink); }
+  .review-list { text-align: left; display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
+  .review-item { background: var(--card); border-radius: var(--radius-md); padding: 12px 14px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 12px; }
+  .review-item .rh { font-family: 'Noto Sans SC', sans-serif; font-size: 20px; font-weight: 700; flex-shrink: 0; width: 40px; }
+  .review-item .rt { flex: 1; font-size: 13.5px; }
+  .review-item .rt .a { color: var(--ink-soft); }
+  .review-item .rt .b { color: var(--wrong); font-weight: 700; }
+  .review-empty { background: var(--jade-soft); color: var(--jade); border-radius: var(--radius-md); padding: 16px; font-weight: 700; margin-bottom: 24px; font-family: 'Baloo 2', sans-serif; }
+  .result-actions { display: flex; gap: 10px; }
+  .btn-primary, .btn-secondary { flex: 1; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 15px; border-radius: 999px; padding: 13px 10px; cursor: pointer; border: none; }
+  .btn-primary { background: var(--seal); color: #FFF6E8; }
+  .btn-secondary { background: var(--card); color: var(--ink); border: 2px solid var(--paper-line); }
+
+  .empty-hint {
+    background: var(--wrong-soft); color: var(--wrong); border-radius: var(--radius-md);
+    padding: 12px 14px; font-size: 13.5px; font-weight: 700; margin-bottom: 6px; text-align: center;
+  }
+
+  /* ---------- Bubble Pop ---------- */
+  .bubble-prompt { text-align: center; padding: 4px 6px 14px; }
+  .bubble-target {
+    font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 22px; color: var(--ink);
+    background: var(--card); border-radius: var(--radius-md); box-shadow: var(--shadow);
+    padding: 14px 16px; margin: 6px 0 10px;
+  }
+  .bubble-score { font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 14px; color: var(--jade); }
+  .bubble-field {
+    position: relative; height: 56vh; min-height: 380px; overflow: hidden;
+    background: linear-gradient(180deg, rgba(214,241,236,0.4), rgba(219,238,248,0.6));
+    border-radius: var(--radius-lg); box-shadow: var(--shadow);
+  }
+  .float-bubble {
+    position: absolute;
+    bottom: -70px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 28%, rgba(255,255,255,0.95), rgba(207,238,236,0.75) 75%);
+    box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.8), 0 4px 10px rgba(15,59,62,0.12);
+    color: var(--ink);
+    font-family: 'Noto Sans SC', sans-serif;
+    font-weight: 700;
+    text-align: center;
+    padding: 6px;
+    cursor: pointer;
+    animation-name: rise;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+  }
+  .float-bubble.popped { animation: none !important; transform: scale(0); opacity: 0; transition: all .25s ease; }
+  .float-bubble.fish-pop {
+    animation: fishPop .65s ease forwards !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-size: 30px !important;
+  }
+  @keyframes fishPop {
+    0% { transform: scale(1) rotate(0deg); }
+    28% { transform: scale(1.4) rotate(0deg); }
+    45% { transform: scale(0.85) rotate(-6deg); }
+    100% { transform: translateX(46px) scale(1) rotate(8deg); opacity: 0; }
+  }
+  .float-bubble.wrong-pop {
+    background: radial-gradient(circle at 30% 28%, #fff, rgba(251,226,218,0.9) 75%) !important;
+    animation: shakePop .5s ease forwards !important;
+  }
+  @keyframes shakePop {
+    0% { transform: translateX(0) scale(1); }
+    20% { transform: translateX(-8px) scale(1); }
+    40% { transform: translateX(8px) scale(1); }
+    60% { transform: translateX(-6px) scale(1); }
+    80% { transform: translateX(4px) scale(1); }
+    100% { transform: translateX(0) scale(0); opacity: 0; }
+  }
+  @keyframes rise {
+    from { bottom: -70px; }
+    to { bottom: 100%; }
+  }
+
+  .ws-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 5px;
+    margin-bottom: 16px;
+  }
+  .ws-cell {
+    aspect-ratio: 1;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--card);
+    border-radius: 8px;
+    font-family: 'Noto Sans SC', sans-serif;
+    font-weight: 700;
+    font-size: 22px;
+    color: var(--ink);
+    box-shadow: 0 2px 6px rgba(15,59,62,0.08);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: background .1s ease, transform .1s ease;
+  }
+  .ws-cell:active { transform: scale(0.92); }
+  .ws-cell.selected { background: var(--sky-soft); box-shadow: inset 0 0 0 2px var(--sky); }
+  .ws-cell.tap-anim { animation: tileTap .3s ease; }
+  @keyframes tileTap {
+    0% { transform: scale(1) rotate(0deg); }
+    45% { transform: scale(1.25) rotate(-6deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+  .ws-cell.correct {
+    background: var(--jade-soft); color: var(--jade);
+    animation: bubblePop .55s ease;
+  }
+  @keyframes bubblePop {
+    0% { transform: scale(1); border-radius: 8px; box-shadow: 0 0 0 0 var(--burst-color, var(--jade)); }
+    35% { transform: scale(1.4); border-radius: 50%; box-shadow: 0 0 0 7px var(--burst-color, var(--jade)); }
+    70% { transform: scale(0.85); border-radius: 50%; box-shadow: 0 0 0 2px var(--burst-color, var(--jade)); }
+    100% { transform: scale(1); border-radius: 8px; box-shadow: inset 0 0 0 2px var(--jade); }
+  }
+  .ws-burst-particle {
+    position: fixed;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 60;
+    animation: burstOut .6s ease-out forwards;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.7);
+  }
+  @keyframes burstOut {
+    0% { transform: translate(-50%, -50%) translate(0, 0) scale(1); opacity: 0.95; }
+    100% { transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; }
+  }
+  .ws-cell.wrong { background: var(--wrong-soft); box-shadow: inset 0 0 0 2px var(--wrong); animation: shakePop .4s ease; }
+  .ws-actions { display: flex; gap: 10px; }
+  .ws-blanks { display: flex; gap: 8px; justify-content: center; margin: 2px 0 14px; }
+  .ws-blank {
+    width: 34px; height: 36px;
+    border-bottom: 3px solid var(--paper-line);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Noto Sans SC', sans-serif;
+    font-weight: 700; font-size: 20px; color: var(--ink);
+    transition: border-color .15s ease, color .15s ease;
+  }
+  .ws-blank.filled { border-color: var(--sky); color: var(--sky); }
+
+  .hidden { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  .confetti-piece { position: fixed; top: -20px; width: 8px; height: 14px; z-index: 50; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(360deg); opacity: 0.9; } }
+</style>
+</head>
+<body>
+<div class="bubble b1"></div>
+<div class="bubble b2"></div>
+<div class="bubble b3"></div>
+<div class="bubble b4"></div>
+
+<div id="app">
+
+  <!-- HOME -->
+  <section id="screen-home">
+    <div class="hero">
+      <span class="eyebrow-badge">🌊 华文词语 Word Bank</span>
+      <h1>Word Challenge</h1>
+      <p>Choose your 年级 and 章节, then pick a mode. Match each phrase to its meaning, pinyin, or explanation.</p>
+    </div>
+
+    <div class="wave-divider">
+      <svg viewBox="0 0 480 40" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0,20 C60,40 120,0 180,18 C240,36 300,4 360,20 C410,33 450,14 480,22 L480,40 L0,40 Z" fill="#1E8A85" opacity="0.14"/>
+        <path d="M0,28 C60,10 120,42 180,26 C240,10 300,38 360,24 C410,14 450,32 480,26 L480,40 L0,40 Z" fill="#2E7DAF" opacity="0.10"/>
+      </svg>
+    </div>
+
+    <div id="load-msg" class="empty-hint" style="background:var(--sky-soft);color:var(--sky)">Loading words…</div>
+    <div class="scope-card hidden" id="scope-card">
+      <div class="scope-group">
+        <div class="scope-label">🎓 年级 Grade</div>
+        <div class="chip-row" id="grade-chips"></div>
+      </div>
+      <div class="scope-group">
+        <div class="scope-label">📘 章节 Chapter</div>
+        <div class="chip-row" id="chapter-chips"></div>
+      </div>
+      <div class="scope-footer">
+        <div class="scope-count" id="scope-count">0 words selected</div>
+        <button class="scope-reset" id="scope-select-all">Select all</button>
+      </div>
+    </div>
+
+    <div class="stats-row hidden" id="stats-row">
+      <div class="stat-card">
+        <div class="num" id="stat-best">0</div>
+        <div class="lbl">Best streak</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" id="stat-plays">0</div>
+        <div class="lbl">Rounds played</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" id="stat-mastered">0</div>
+        <div class="lbl">Words mastered</div>
+      </div>
+    </div>
+
+    <div class="mode-list hidden" id="mode-list">
+      <div class="mode-card m-meaning" data-mode="meaning">
+        <div class="stamp">🐚</div>
+        <div class="body">
+          <h3>Match the Meaning</h3>
+          <p>See the phrase, pick the correct English meaning.</p>
+        </div>
+        <div class="chev">›</div>
+      </div>
+      <div class="mode-card m-pinyin" data-mode="pinyin">
+        <div class="stamp">🌊</div>
+        <div class="body">
+          <h3>Match the Pinyin</h3>
+          <p>See the phrase, pick the correct hanyu pinyin.</p>
+        </div>
+        <div class="chev">›</div>
+      </div>
+      <div class="mode-card m-explain" data-mode="explain">
+        <div class="stamp">🦪</div>
+        <div class="body">
+          <h3>华文解释 Expert Mode</h3>
+          <p>See the phrase, pick the correct Chinese explanation. Tougher!</p>
+        </div>
+        <div class="chev">›</div>
+      </div>
+      <div class="mode-card m-bubble" data-mode="bubble">
+        <div class="stamp">🫧</div>
+        <div class="body">
+          <h3>Bubble Pop</h3>
+          <p>Pop the bubble with the right 词语 before it floats away!</p>
+        </div>
+        <div class="chev">›</div>
+      </div>
+      <div class="mode-card m-stroke" data-mode="stroke">
+        <div class="stamp">✍️</div>
+        <div class="body">
+          <h3>Stroke Order</h3>
+          <p>Watch each character drawn stroke by stroke while it is read aloud.</p>
+        </div>
+        <div class="chev">›</div>
+      </div>
+      <div class="mode-card m-wordsearch" data-mode="wordsearch">
+        <div class="stamp">🔎</div>
+        <div class="body">
+          <h3>Word Search</h3>
+          <p>Find and trace the 词语 hidden in the letter grid.</p>
+        </div>
+        <div class="chev">›</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WORD SEARCH -->
+  <section id="screen-wordsearch" class="hidden">
+    <div class="topbar">
+      <button class="back" id="ws-back">‹</button>
+      <div class="progress-track"><div class="progress-fill" id="ws-progress"></div></div>
+      <div class="streak-pill">⭐ <span id="ws-score">0</span></div>
+    </div>
+    <div class="bubble-prompt">
+      <div class="q-kicker" id="ws-kicker">Find the phrase that means:</div>
+      <div id="ws-target" class="bubble-target">idol</div>
+      <div class="ws-blanks" id="ws-blanks"></div>
+    </div>
+    <div class="ws-grid" id="ws-grid"></div>
+    <div class="ws-actions">
+      <button class="btn-secondary" id="ws-clear">Clear</button>
+      <button class="btn-primary" id="ws-skip">Skip word</button>
+    </div>
+  </section>
+
+  <!-- BUBBLE POP -->
+  <section id="screen-bubble" class="hidden">
+    <div class="topbar">
+      <button class="back" id="bubble-back">‹</button>
+      <div class="progress-track"><div class="progress-fill" id="bubble-progress"></div></div>
+      <div class="streak-pill">🔥 <span id="bubble-live-streak">0</span></div>
+    </div>
+    <div class="bubble-prompt">
+      <div class="q-kicker" id="bubble-kicker">Find the phrase that means:</div>
+      <div id="bubble-target" class="bubble-target">idol</div>
+      <div class="bubble-score">Score: <span id="bubble-score">0</span></div>
+    </div>
+    <div class="bubble-field" id="bubble-field"></div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="screen-quiz" class="hidden">
+    <div class="topbar">
+      <button class="back" id="quiz-back">‹</button>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      <div class="streak-pill">🫧 <span id="live-streak">0</span></div>
+    </div>
+    <div class="q-wrap">
+      <div class="q-card">
+        <div class="q-kicker" id="q-kicker">Question 1 of 12</div>
+        <div class="q-hanzi hanzi" id="q-hanzi">遇到</div>
+        <div class="q-sub" id="q-sub"></div>
+        <button class="replay-btn" id="replay-btn" type="button" aria-label="Read phrase aloud">🔊 Hear it again</button>
+      </div>
+      <div class="answers" id="answers"></div>
+      <div class="feedback-bar">
+        <div class="feedback-msg" id="feedback-msg"></div>
+        <button class="next-btn" id="next-btn">Next →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="screen-results" class="hidden">
+    <div class="result-wrap">
+      <div class="seal-stamp"><span class="big" id="result-pct">100%</span><span class="small">🌊 复习</span></div>
+      <h2 id="result-title">太棒了! Well done!</h2>
+      <div class="score-line" id="result-score">You got <b>10 / 12</b> correct</div>
+      <div id="review-container"></div>
+      <div class="result-actions">
+        <button class="btn-secondary" id="btn-home">Home</button>
+        <button class="btn-primary" id="btn-again">Play Again</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script src="words.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  let VOCAB = [];
+
+  const MODES = {
+    meaning: {field:"e", kicker:"What does this mean?"},
+    pinyin:  {field:"p", kicker:"What is the pinyin?"},
+    explain: {field:"x", kicker:"选择正确的华文解释"}
+  };
+
+  const ENCOURAGE_OK = ["太棒了！Nice one!","了不起！Great job!","你真棒！Keep going!","非常好！Excellent!","继续加油！On a roll!","真厉害！Awesome!"];
+  const ENCOURAGE_NO = ["别灰心，再试试！Almost — keep going.","没关系，下一题！No worries, next one.","加把劲！You'll get the next one."];
+  const MIN_WORDS = 4;
+
+  let ALL_GRADES = [], ALL_CHAPTERS = [];
+
+  let scope = { grades: new Set(ALL_GRADES), chapters: new Set(ALL_CHAPTERS) };
+
+  let state = {
+    mode: null, queue: [], idx: 0, correctCount: 0, streak: 0, mistakes: [], locked: false
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const screens = { home: $("screen-home"), quiz: $("screen-quiz"), results: $("screen-results"), bubble: $("screen-bubble"), wordsearch: $("screen-wordsearch") };
+  function showScreen(name){
+    Object.values(screens).forEach(s => s.classList.add("hidden"));
+    screens[name].classList.remove("hidden");
+    window.scrollTo(0,0);
+  }
+
+  function speakWord(text){
+    try {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'zh-CN';
+      utter.rate = 0.85;
+      window.speechSynthesis.speak(utter);
+    } catch(e) { /* speech unavailable, fail silently */ }
+  }
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function safeGet(key, fallback){
+    try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); }
+    catch(e) { return fallback; }
+  }
+  function safeSet(key, val){
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) {}
+  }
+
+  function getFilteredVocab(){
+    return VOCAB.filter(w => scope.grades.has(w.g) && scope.chapters.has(w.c));
+  }
+
+  function loadScopePrefs(){
+    const savedGrades = safeGet("vocab_scope_grades", null);
+    const savedChapters = safeGet("vocab_scope_chapters", null);
+    if (savedGrades && savedGrades.length) scope.grades = new Set(savedGrades.filter(g => ALL_GRADES.includes(g)));
+    if (savedChapters && savedChapters.length) scope.chapters = new Set(savedChapters.filter(c => ALL_CHAPTERS.includes(c)));
+    if (scope.grades.size === 0) scope.grades = new Set(ALL_GRADES);
+    if (scope.chapters.size === 0) scope.chapters = new Set(ALL_CHAPTERS);
+  }
+  function saveScopePrefs(){
+    safeSet("vocab_scope_grades", Array.from(scope.grades));
+    safeSet("vocab_scope_chapters", Array.from(scope.chapters));
+  }
+
+  function renderScopeChips(){
+    const gradeWrap = $("grade-chips");
+    gradeWrap.innerHTML = "";
+    ALL_GRADES.forEach(g => {
+      const btn = document.createElement("button");
+      btn.className = "chip" + (scope.grades.has(g) ? " active" : "");
+      btn.textContent = g;
+      btn.addEventListener("click", () => {
+        if (scope.grades.has(g)) { if (scope.grades.size > 1) scope.grades.delete(g); }
+        else scope.grades.add(g);
+        onScopeChange();
+      });
+      gradeWrap.appendChild(btn);
+    });
+
+    const chapWrap = $("chapter-chips");
+    chapWrap.innerHTML = "";
+    ALL_CHAPTERS.forEach(c => {
+      const btn = document.createElement("button");
+      btn.className = "chip" + (scope.chapters.has(c) ? " active" : "");
+      btn.textContent = "第" + c + "课";
+      btn.addEventListener("click", () => {
+        if (scope.chapters.has(c)) { if (scope.chapters.size > 1) scope.chapters.delete(c); }
+        else scope.chapters.add(c);
+        onScopeChange();
+      });
+      chapWrap.appendChild(btn);
+    });
+
+    updateScopeSummary();
+  }
+
+  function onScopeChange(){
+    saveScopePrefs();
+    renderScopeChips();
+    updateStats();
+  }
+
+  function updateScopeSummary(){
+    const n = getFilteredVocab().length;
+    const el = $("scope-count");
+    if (n < MIN_WORDS) {
+      el.classList.add("warn");
+      el.textContent = n + " words selected — pick at least " + MIN_WORDS + " to play";
+    } else {
+      el.classList.remove("warn");
+      el.innerHTML = "<b>" + n + "</b> words selected";
+    }
+    document.querySelectorAll(".mode-card").forEach(card => {
+      card.classList.toggle("disabled", n < MIN_WORDS);
+    });
+  }
+
+  function updateStats(){
+    const best = safeGet("vocab_best_streak", 0);
+    const plays = safeGet("vocab_rounds_played", 0);
+    const mastered = safeGet("vocab_mastered", []);
+    $("stat-best").textContent = best;
+    $("stat-plays").textContent = plays;
+    $("stat-mastered").textContent = mastered.length + " / " + VOCAB.length;
+    updateScopeSummary();
+  }
+
+  function markMastered(hanziList){
+    const mastered = new Set(safeGet("vocab_mastered", []));
+    hanziList.forEach(h => mastered.add(h));
+    safeSet("vocab_mastered", Array.from(mastered));
+  }
+
+  function buildQuestion(word, mode, pool){
+    const field = MODES[mode].field;
+    const correct = word[field];
+    let distractors = pool.filter(w => w.h !== word.h && w[field] !== correct);
+    distractors = shuffle(distractors).slice(0, 3).map(w => w[field]);
+    const options = shuffle([correct, ...distractors]);
+    return { word, correct, options };
+  }
+
+  function startQuiz(mode){
+    const pool = getFilteredVocab();
+    if (pool.length < MIN_WORDS) return;
+    state.mode = mode;
+    state.queue = shuffle(pool).map(w => buildQuestion(w, mode, pool));
+    state.idx = 0;
+    state.correctCount = 0;
+    state.streak = 0;
+    state.mistakes = [];
+    state.locked = false;
+    $("live-streak").textContent = "0";
+    showScreen("quiz");
+    renderQuestion();
+  }
+
+  function renderQuestion(){
+    const total = state.queue.length;
+    const q = state.queue[state.idx];
+    $("q-kicker").textContent = "Question " + (state.idx + 1) + " of " + total + " · " + MODES[state.mode].kicker;
+    $("q-hanzi").textContent = q.word.h;
+    $("q-sub").textContent = "第" + q.word.c + "课";
+    $("progress-fill").style.width = Math.round((state.idx / total) * 100) + "%";
+    $("feedback-msg").className = "feedback-msg";
+    $("feedback-msg").textContent = "";
+    $("next-btn").className = "next-btn";
+    state.locked = false;
+    speakWord(q.word.h);
+
+    const wrap = $("answers");
+    wrap.innerHTML = "";
+    q.options.forEach(opt => {
+      const btn = document.createElement("button");
+      btn.className = "answer-btn" + (state.mode === "pinyin" ? " hanzi" : "");
+      btn.textContent = opt;
+      btn.addEventListener("click", () => handleAnswer(btn, opt, q));
+      wrap.appendChild(btn);
+    });
+  }
+
+  function handleAnswer(btn, chosen, q){
+    if (state.locked) return;
+    state.locked = true;
+    const isCorrect = chosen === q.correct;
+    const allBtns = Array.from($("answers").children);
+
+    allBtns.forEach(b => {
+      b.disabled = true;
+      if (b.textContent === q.correct) b.classList.add("correct");
+      else b.classList.add("dim");
+    });
+    if (!isCorrect) btn.classList.add("wrong");
+
+    const fb = $("feedback-msg");
+    if (isCorrect) {
+      state.correctCount++;
+      state.streak++;
+      $("live-streak").textContent = state.streak;
+      fb.textContent = ENCOURAGE_OK[Math.floor(Math.random() * ENCOURAGE_OK.length)];
+      fb.classList.add("ok");
+      if (state.streak > 0 && state.streak % 5 === 0) burstConfetti();
+    } else {
+      state.streak = 0;
+      $("live-streak").textContent = "0";
+      state.mistakes.push({ h: q.word.h, correct: q.correct, chosen: chosen });
+      fb.textContent = ENCOURAGE_NO[Math.floor(Math.random() * ENCOURAGE_NO.length)];
+      fb.classList.add("no");
+    }
+    fb.classList.add("show");
+    $("next-btn").classList.add("show");
+  }
+
+  function nextQuestion(){
+    state.idx++;
+    if (state.idx >= state.queue.length) finishQuiz();
+    else renderQuestion();
+  }
+
+  function finishQuiz(){
+    const total = state.queue.length;
+    const pct = Math.round((state.correctCount / total) * 100);
+    const best = safeGet("vocab_best_streak", 0);
+    if (state.streak > best) safeSet("vocab_best_streak", state.streak);
+    safeSet("vocab_rounds_played", safeGet("vocab_rounds_played", 0) + 1);
+
+    const gotRightWords = state.queue
+      .filter(q => !state.mistakes.some(m => m.h === q.word.h))
+      .map(q => q.word.h);
+    markMastered(gotRightWords);
+
+    $("result-pct").textContent = pct + "%";
+    $("result-score").innerHTML = "You got <b>" + state.correctCount + " / " + total + "</b> correct";
+
+    let title;
+    if (pct === 100) title = "满分！Perfect score!";
+    else if (pct >= 80) title = "太棒了! Well done!";
+    else if (pct >= 50) title = "不错! Good effort!";
+    else title = "继续加油！Keep practising!";
+    $("result-title").textContent = title;
+
+    renderReview(state.mistakes);
+    updateStats();
+    showScreen("results");
+  }
+
+  function renderReview(mistakes){
+    const container = $("review-container");
+    container.innerHTML = "";
+    if (mistakes.length === 0) {
+      const div = document.createElement("div");
+      div.className = "review-empty";
+      div.textContent = "全对！You matched every word correctly. 🎉";
+      container.appendChild(div);
+    } else {
+      const list = document.createElement("div");
+      list.className = "review-list";
+      mistakes.forEach(m => {
+        const row = document.createElement("div");
+        row.className = "review-item";
+        row.innerHTML =
+          '<div class="rh hanzi">' + m.h + '</div>' +
+          '<div class="rt"><div class="a">correct: <b style="color:var(--jade)">' + m.correct + '</b></div>' +
+          '<div class="b">you chose: ' + m.chosen + '</div></div>';
+        list.appendChild(row);
+      });
+      container.appendChild(list);
+    }
+  }
+
+  function burstConfetti(){
+    const colors = ["#E0714F", "#D9A24E", "#1E8A85", "#2E7DAF"];
+    for (let i = 0; i < 18; i++) {
+      const el = document.createElement("div");
+      el.className = "confetti-piece";
+      el.style.left = Math.random() * 100 + "vw";
+      el.style.background = colors[Math.floor(Math.random() * colors.length)];
+      el.style.animationDuration = (1.6 + Math.random() * 1.2) + "s";
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+  }
+
+  // ---------- Bubble Pop ----------
+  let bubble = { queue: [], idx: 0, score: 0, streak: 0, timer: null, resolved: false, field: null, mistakes: [], currentTarget: null, currentFieldKey: null };
+
+  function startBubblePop(){
+    const pool = getFilteredVocab();
+    if (pool.length < MIN_WORDS) return;
+    bubble.queue = shuffle(pool);
+    bubble.idx = 0; bubble.score = 0; bubble.streak = 0; bubble.mistakes = [];
+    $("bubble-score").textContent = "0";
+    $("bubble-live-streak").textContent = "0";
+    showScreen("bubble");
+    nextBubbleRound();
+  }
+
+  function stopBubblePop(){
+    if (bubble.timer) clearTimeout(bubble.timer);
+    const field = $("bubble-field");
+    if (field) field.innerHTML = "";
+  }
+
+  function nextBubbleRound(){
+    if (bubble.idx >= bubble.queue.length) { finishBubblePop(); return; }
+    const field = $("bubble-field");
+    field.innerHTML = "";
+    bubble.resolved = false;
+
+    const target = bubble.queue[bubble.idx];
+    const field_key = ["e", "p", "x"][Math.floor(Math.random() * 3)];
+    bubble.currentTarget = target;
+    bubble.currentFieldKey = field_key;
+    const KICKERS = {
+      e: "Find the phrase that means:",
+      p: "Find the phrase pronounced:",
+      x: "选择正确的词语 · 根据解释"
+    };
+    $("bubble-kicker").textContent = KICKERS[field_key];
+    $("bubble-target").textContent =
+      field_key === "e" ? target.e :
+      field_key === "x" ? target.x :
+      (target.p + "  ·  " + target.e);
+    $("bubble-progress").style.width = Math.round((bubble.idx / bubble.queue.length) * 100) + "%";
+
+    const others = shuffle(getFilteredVocab().filter(w => w.h !== target.h)).slice(0, 4);
+    const bubbles = shuffle([target, ...others]);
+    const fieldW = field.clientWidth || 320;
+    const laneW = fieldW / bubbles.length;
+
+    bubbles.forEach((word, i) => {
+      const el = document.createElement("div");
+      const maxSize = Math.max(48, Math.min(92, laneW - 16));
+      const size = Math.floor(maxSize * (0.8 + Math.random() * 0.2));
+      const duration = 5.2 + Math.random() * 2.4;
+      const delay = i * 0.35 + Math.random() * 0.3;
+      const jitter = Math.max(0, laneW - size - 10);
+      const left = i * laneW + 5 + Math.random() * jitter;
+      el.className = "float-bubble hanzi";
+      el.textContent = word.h;
+      el.style.width = size + "px";
+      el.style.height = size + "px";
+      el.style.fontSize = (size > 82 ? 17 : 15) + "px";
+      el.style.left = left + "px";
+      el.style.animationDuration = duration + "s";
+      el.style.animationDelay = delay + "s";
+      el.addEventListener("click", () => onBubbleTap(el, word, target));
+      field.appendChild(el);
+      if (word.h === target.h) {
+        el.addEventListener("animationend", () => {
+          if (!bubble.resolved) missBubbleRound();
+        });
+      }
+    });
+  }
+
+  let audioCtx = null;
+  function playClick(){
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const t0 = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(500, t0);
+      osc.frequency.exponentialRampToValueAtTime(700, t0 + 0.06);
+      gain.gain.setValueAtTime(0.001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.1, t0 + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.09);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.1);
+    } catch(e) { /* audio unavailable, fail silently */ }
+  }
+  function playPop(isCorrect){
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const t0 = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(isCorrect ? 720 : 260, t0);
+      osc.frequency.exponentialRampToValueAtTime(isCorrect ? 1300 : 150, t0 + 0.14);
+      gain.gain.setValueAtTime(0.001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.2, t0 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.2);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.22);
+    } catch(e) { /* audio unavailable, fail silently */ }
+  }
+
+  function onBubbleTap(el, word, target){
+    if (bubble.resolved) return;
+    bubble.resolved = true;
+    el.style.bottom = window.getComputedStyle(el).bottom;
+    if (word.h === target.h) {
+      const FISH_EMOJIS = ["🐟", "🐠", "🐡", "🦈", "🐬", "🦑", "🐙"];
+      el.textContent = FISH_EMOJIS[Math.floor(Math.random() * FISH_EMOJIS.length)];
+      el.style.filter = "hue-rotate(" + Math.floor(Math.random() * 360) + "deg) saturate(1.4)";
+      el.classList.add("fish-pop");
+      playPop(true);
+      bubble.score++;
+      bubble.streak++;
+      $("bubble-score").textContent = bubble.score;
+      $("bubble-live-streak").textContent = bubble.streak;
+      bubble.idx++;
+      bubble.timer = setTimeout(nextBubbleRound, 700);
+    } else {
+      playPop(false);
+      el.classList.add("wrong-pop");
+      bubble.streak = 0;
+      $("bubble-live-streak").textContent = "0";
+      bubble.mistakes.push({
+        h: target.h,
+        correct: target[bubble.currentFieldKey],
+        chosen: word.h
+      });
+      bubble.idx++;
+      bubble.timer = setTimeout(nextBubbleRound, 600);
+    }
+  }
+
+  function missBubbleRound(){
+    if (bubble.resolved) return;
+    bubble.resolved = true;
+    bubble.streak = 0;
+    $("bubble-live-streak").textContent = "0";
+    bubble.mistakes.push({
+      h: bubble.currentTarget.h,
+      correct: bubble.currentTarget[bubble.currentFieldKey],
+      chosen: "(ran out of time)"
+    });
+    bubble.idx++;
+    bubble.timer = setTimeout(nextBubbleRound, 400);
+  }
+
+  function finishBubblePop(){
+    stopBubblePop();
+    const total = bubble.idx;
+    const pct = total > 0 ? Math.round((bubble.score / total) * 100) : 0;
+    safeSet("vocab_rounds_played", safeGet("vocab_rounds_played", 0) + 1);
+    $("result-pct").textContent = pct + "%";
+    $("result-score").innerHTML = "You popped <b>" + bubble.score + " / " + total + "</b> correctly";
+    let title;
+    if (pct === 100) title = "满分！Perfect popping!";
+    else if (pct >= 80) title = "太棒了! Well done!";
+    else title = "不错! Good effort!";
+    $("result-title").textContent = title;
+    renderReview(bubble.mistakes);
+    state.mode = "bubble";
+    updateStats();
+    showScreen("results");
+  }
+
+  // ---------- Word Search ----------
+  const WS_SIZE = 6;
+  const WS_DIRS = [[0,1],[1,0],[1,1],[1,-1]];
+  let ws = { queue: [], idx: 0, score: 0, mistakes: [], path: [], selected: [], charPool: [] };
+
+  function buildCharPool(pool){
+    const set = new Set();
+    pool.forEach(w => Array.from(w.h).forEach(ch => set.add(ch)));
+    return Array.from(set);
+  }
+
+  function startWordSearch(){
+    const pool = getFilteredVocab();
+    if (pool.length < MIN_WORDS) return;
+    ws.queue = shuffle(pool);
+    ws.idx = 0; ws.score = 0; ws.mistakes = [];
+    ws.charPool = buildCharPool(pool);
+    $("ws-score").textContent = "0";
+    showScreen("wordsearch");
+    nextWordSearchRound();
+  }
+
+  function validRange(step, len, size){
+    if (step === 0) return [0, size - 1];
+    if (step > 0) return [0, size - len];
+    return [len - 1, size - 1];
+  }
+
+  function buildGrid(word){
+    const chars = Array.from(word.h);
+    let path = null;
+    for (let attempt = 0; attempt < 60 && !path; attempt++){
+      const [dr, dc] = WS_DIRS[Math.floor(Math.random() * WS_DIRS.length)];
+      const rowRange = validRange(dr, chars.length, WS_SIZE);
+      const colRange = validRange(dc, chars.length, WS_SIZE);
+      if (rowRange[0] > rowRange[1] || colRange[0] > colRange[1]) continue;
+      const startRow = rowRange[0] + Math.floor(Math.random() * (rowRange[1] - rowRange[0] + 1));
+      const startCol = colRange[0] + Math.floor(Math.random() * (colRange[1] - colRange[0] + 1));
+      path = chars.map((ch, i) => (startRow + dr * i) * WS_SIZE + (startCol + dc * i));
+    }
+    const grid = [];
+    const fillerPool = ws.charPool.filter(c => !chars.includes(c));
+    const pickPool = fillerPool.length >= 4 ? fillerPool : ws.charPool;
+    for (let i = 0; i < WS_SIZE * WS_SIZE; i++) grid.push(pickPool[Math.floor(Math.random() * pickPool.length)]);
+    path.forEach((idx, i) => { grid[idx] = chars[i]; });
+    return { grid, path };
+  }
+
+  function nextWordSearchRound(){
+    if (ws.idx >= ws.queue.length) { finishWordSearch(); return; }
+    const target = ws.queue[ws.idx];
+    const field_key = ["e", "p", "x"][Math.floor(Math.random() * 3)];
+    ws.currentTarget = target;
+    const KICKERS = {
+      e: "Find the phrase that means:",
+      p: "Find the phrase pronounced:",
+      x: "选择正确的词语 · 根据解释"
+    };
+    $("ws-kicker").textContent = KICKERS[field_key];
+    $("ws-target").textContent =
+      field_key === "e" ? target.e :
+      field_key === "x" ? target.x :
+      (target.p + "  ·  " + target.e);
+    $("ws-progress").style.width = Math.round((ws.idx / ws.queue.length) * 100) + "%";
+
+    const blanksEl = $("ws-blanks");
+    blanksEl.innerHTML = "";
+    Array.from(target.h).forEach(() => {
+      const b = document.createElement("div");
+      b.className = "ws-blank";
+      blanksEl.appendChild(b);
+    });
+
+    const { grid, path } = buildGrid(target);
+    ws.path = path;
+    ws.selected = [];
+    const gridEl = $("ws-grid");
+    gridEl.innerHTML = "";
+    grid.forEach((ch, i) => {
+      const cell = document.createElement("div");
+      cell.className = "ws-cell hanzi";
+      cell.textContent = ch;
+      cell.addEventListener("click", () => onWsCellTap(i));
+      gridEl.appendChild(cell);
+    });
+  }
+
+  function spawnBubbleBurst(x, y){
+    const colors = ["#E0714F", "#D9A24E", "#1E8A85", "#2E7DAF", "#8B5FBF", "#E888B0", "#4FB5A3"];
+    for (let i = 0; i < 9; i++){
+      const el = document.createElement("div");
+      el.className = "ws-burst-particle";
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 24 + Math.random() * 30;
+      const size = 6 + Math.random() * 8;
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+      el.style.width = size + "px";
+      el.style.height = size + "px";
+      el.style.background = colors[Math.floor(Math.random() * colors.length)];
+      el.style.setProperty("--dx", Math.cos(angle) * dist + "px");
+      el.style.setProperty("--dy", Math.sin(angle) * dist + "px");
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 650);
+    }
+  }
+
+  function onWsCellTap(i){
+    if (ws.selected.includes(i)) return;
+    ws.selected.push(i);
+    const cells = $("ws-grid").children;
+    cells[i].classList.add("selected", "tap-anim");
+    playClick();
+
+    const blanks = $("ws-blanks").children;
+    const blankIdx = ws.selected.length - 1;
+    if (blanks[blankIdx]) {
+      blanks[blankIdx].textContent = cells[i].textContent;
+      blanks[blankIdx].classList.add("filled");
+    }
+
+    const targetChars = Array.from(ws.currentTarget.h);
+    if (ws.selected.length === targetChars.length){
+      const selChars = ws.selected.map(idx => cells[idx].textContent);
+      const forward = selChars.join("") === targetChars.join("");
+      const backward = selChars.slice().reverse().join("") === targetChars.join("");
+      if (forward || backward){
+        ws.selected.forEach((idx, n) => {
+          const cell = cells[idx];
+          cell.classList.remove("selected", "tap-anim");
+          cell.style.animationDelay = (n * 0.06) + "s";
+          const hue = Math.floor(Math.random() * 360);
+          cell.style.setProperty("--burst-color", "hsl(" + hue + ", 70%, 60%)");
+          cell.classList.add("correct");
+          setTimeout(() => {
+            const rect = cell.getBoundingClientRect();
+            spawnBubbleBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          }, n * 60);
+        });
+        playPop(true);
+        burstConfetti();
+        ws.score++;
+        $("ws-score").textContent = ws.score;
+        ws.idx++;
+        setTimeout(nextWordSearchRound, 700);
+      } else {
+        ws.selected.forEach(idx => cells[idx].classList.add("wrong"));
+        playPop(false);
+        setTimeout(() => {
+          ws.selected.forEach(idx => { cells[idx].classList.remove("selected", "wrong", "tap-anim"); });
+          ws.selected = [];
+          Array.from($("ws-blanks").children).forEach(b => { b.textContent = ""; b.classList.remove("filled"); });
+        }, 500);
+      }
+    }
+  }
+
+  function clearWsSelection(){
+    const cells = $("ws-grid").children;
+    ws.selected.forEach(idx => cells[idx].classList.remove("selected", "wrong"));
+    ws.selected = [];
+    Array.from($("ws-blanks").children).forEach(b => { b.textContent = ""; b.classList.remove("filled"); });
+  }
+
+  function skipWsWord(){
+    if (!ws.currentTarget) return;
+    ws.mistakes.push({ h: ws.currentTarget.h, correct: ws.currentTarget.h, chosen: "(skipped)" });
+    ws.idx++;
+    nextWordSearchRound();
+  }
+
+  function finishWordSearch(){
+    const total = ws.idx;
+    const pct = total > 0 ? Math.round((ws.score / total) * 100) : 0;
+    safeSet("vocab_rounds_played", safeGet("vocab_rounds_played", 0) + 1);
+    $("result-pct").textContent = pct + "%";
+    $("result-score").innerHTML = "You found <b>" + ws.score + " / " + total + "</b> words";
+    let title;
+    if (pct === 100) title = "满分！Perfect search!";
+    else if (pct >= 80) title = "太棒了! Well done!";
+    else title = "不错! Good effort!";
+    $("result-title").textContent = title;
+    renderReview(ws.mistakes);
+    state.mode = "wordsearch";
+    updateStats();
+    showScreen("results");
+  }
+
+  // Event wiring
+  document.querySelectorAll(".mode-card").forEach(card => {
+    card.addEventListener("click", () => {
+      const m = card.dataset.mode;
+      if (m === "bubble") startBubblePop();
+      else if (m === "wordsearch") startWordSearch();
+      else if (m === "stroke") location.href = "stroke-order.html";
+      else startQuiz(m);
+    });
+  });
+  $("bubble-back").addEventListener("click", () => { stopBubblePop(); showScreen("home"); });
+  $("ws-back").addEventListener("click", () => showScreen("home"));
+  $("ws-clear").addEventListener("click", clearWsSelection);
+  $("ws-skip").addEventListener("click", skipWsWord);
+  $("quiz-back").addEventListener("click", () => showScreen("home"));
+  $("replay-btn").addEventListener("click", () => {
+    const q = state.queue[state.idx];
+    if (q) speakWord(q.word.h);
+  });
+  $("next-btn").addEventListener("click", nextQuestion);
+  $("btn-home").addEventListener("click", () => { updateStats(); showScreen("home"); });
+  $("btn-again").addEventListener("click", () => {
+    if (state.mode === "bubble") startBubblePop();
+    else if (state.mode === "wordsearch") startWordSearch();
+    else startQuiz(state.mode);
+  });
+  $("scope-select-all").addEventListener("click", () => {
+    scope.grades = new Set(ALL_GRADES);
+    scope.chapters = new Set(ALL_CHAPTERS);
+    onScopeChange();
+  });
+
+  function showLoadMsg(html){ const m = $("load-msg"); m.classList.remove("hidden"); m.innerHTML = html; }
+  function setLoaded(on){ ["scope-card", "stats-row", "mode-list"].forEach(id => $(id).classList.toggle("hidden", !on)); }
+  function boot(){
+    setLoaded(false);
+    showLoadMsg("Loading words…");
+    window.loadWords().then(words => {
+      VOCAB = words;
+      ALL_GRADES = Array.from(new Set(VOCAB.map(w => w.g))).sort();
+      ALL_CHAPTERS = Array.from(new Set(VOCAB.map(w => w.c))).sort((a, b) => a - b);
+      scope = { grades: new Set(ALL_GRADES), chapters: new Set(ALL_CHAPTERS) };
+      loadScopePrefs();
+      renderScopeChips();
+      updateStats();
+      showScreen("home");
+      setLoaded(true);
+      if (window.WORDS_FROM_CACHE) showLoadMsg("Offline: using the last saved word list.");
+      else $("load-msg").classList.add("hidden");
+    }).catch(err => {
+      const noUrl = err && err.message === "NO_URL";
+      showLoadMsg(noUrl ? "Setup needed: paste your Google Sheet link into words.js."
+        : "Couldn’t load the word list. Check your connection. <button class=\"scope-reset\" id=\"retry\">Retry</button>");
+      const r = $("retry"); if (r) r.onclick = boot;
+    });
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
