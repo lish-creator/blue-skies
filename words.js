@@ -2,7 +2,7 @@
 //  EDIT THIS ONE LINE: paste your Google Sheet "Publish to web" CSV link
 //  (File > Share > Publish to web > Comma-separated values (.csv))
 // =====================================================================
-window.SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSyQp4gwTr0hUrvHI8yDMJMkDzftNOt58KR2uf7G0hq498an37H7jbwtXbyzYwhlw/pub?gid=1096498316&single=true&output=csv";
+window.SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQAmHog6qc65w6raJ5SoWEjs_V9D4m65QXTEC8gDLPE2ymQmgn9X1L0HSw3-4j3Cw/pub?gid=1504328789&single=true&output=csv";
 // =====================================================================
 
 (function () {
