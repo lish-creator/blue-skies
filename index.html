@@ -376,7 +376,7 @@
   .ws-blank.filled { border-color: var(--sky); color: var(--sky); }
 
   .hidden { display: none !important; }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .bubble, .confetti-piece, .ws-burst-particle { animation: none !important; } }
   .confetti-piece { position: fixed; top: -20px; width: 8px; height: 14px; z-index: 50; pointer-events: none; animation: fall linear forwards; }
   @keyframes fall { to { transform: translateY(110vh) rotate(360deg); opacity: 0.9; } }
 </style>
@@ -420,6 +420,7 @@
       </div>
     </div>
 
+    <p id="src-note" class="hidden" style="font-size:11.5px;color:var(--ink-soft);margin:-12px 0 16px;text-align:center"></p>
     <div class="stats-row hidden" id="stats-row">
       <div class="stat-card">
         <div class="num" id="stat-best">0</div>
@@ -629,6 +630,11 @@
     const savedChapters = safeGet("vocab_scope_chapters", null);
     if (savedGrades && savedGrades.length) scope.grades = new Set(savedGrades.filter(g => ALL_GRADES.includes(g)));
     if (savedChapters && savedChapters.length) scope.chapters = new Set(savedChapters.filter(c => ALL_CHAPTERS.includes(c)));
+    const seenG = safeGet("vocab_seen_grades", []), seenC = safeGet("vocab_seen_chapters", []);
+    ALL_GRADES.forEach(g => { if (!seenG.includes(g)) scope.grades.add(g); });
+    ALL_CHAPTERS.forEach(c => { if (!seenC.includes(c)) scope.chapters.add(c); });
+    safeSet("vocab_seen_grades", ALL_GRADES);
+    safeSet("vocab_seen_chapters", ALL_CHAPTERS);
     if (scope.grades.size === 0) scope.grades = new Set(ALL_GRADES);
     if (scope.chapters.size === 0) scope.chapters = new Set(ALL_CHAPTERS);
   }
@@ -1267,6 +1273,11 @@
       updateStats();
       showScreen("home");
       setLoaded(true);
+      const note = $("src-note");
+      note.classList.remove("hidden");
+      note.textContent = window.WORDS_FROM_CACHE
+        ? "Showing a saved copy (" + VOCAB.length + " words). Couldn’t reach the sheet" + (window.WORDS_ERROR ? ": " + window.WORDS_ERROR : "") + "."
+        : VOCAB.length + " words loaded from your Google Sheet.";
       if (window.WORDS_FROM_CACHE) showLoadMsg("Offline: using the last saved word list.");
       else $("load-msg").classList.add("hidden");
     }).catch(err => {

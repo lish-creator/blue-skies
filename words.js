@@ -2,7 +2,7 @@
 //  EDIT THIS ONE LINE: paste your Google Sheet "Publish to web" CSV link
 //  (File > Share > Publish to web > Comma-separated values (.csv))
 // =====================================================================
-window.SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQAmHog6qc65w6raJ5SoWEjs_V9D4m65QXTEC8gDLPE2ymQmgn9X1L0HSw3-4j3Cw/pub?gid=1504328789&single=true&output=csv";
+window.SHEET_CSV_URL = "PASTE_YOUR_PUBLISHED_CSV_LINK_HERE";
 // =====================================================================
 
 (function () {
@@ -87,12 +87,14 @@ window.SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQAmHog6
         return res.text();
       })
       .then(function (text) {
+        if (/^\s*</.test(text)) throw new Error("that link is a web page, not a CSV");
         var words = rowsToWords(parseCSV(text));
         if (!words.length) throw new Error("EMPTY");
         try { localStorage.setItem(CACHE_KEY, JSON.stringify(words)); } catch (e) {}
         return words;
       })
       .catch(function (err) {
+        window.WORDS_ERROR = String((err && err.message) || err);
         var cached = null;
         try { cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch (e) {}
         if (cached && cached.length) { window.WORDS_FROM_CACHE = true; return cached; }
