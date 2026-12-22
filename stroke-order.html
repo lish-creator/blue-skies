@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.7.3/dist/hanzi-writer.min.js"></script>
+<script src="config.js"></script>
 <script src="words.js"></script>
 <style>
   :root {
@@ -47,6 +48,10 @@
   .py{font-family:'Baloo 2',sans-serif;font-weight:700;font-size:15px;color:var(--soft);margin-top:4px}
   .cell.active .py{color:var(--coral)}
   .wordline{margin-top:12px;font-family:'Baloo 2',sans-serif}
+  .stage.write{background:#FFE3EC}
+  .ex{font-family:'Noto Sans SC',sans-serif;font-weight:500;font-size:18px;line-height:1.6;color:var(--soft);margin-top:8px;text-align:left}
+  .ex div{margin-top:4px}
+  .ex b{color:var(--coral);font-weight:700}
   .pyfull{font-weight:700;font-size:16px;color:var(--soft)}
   .en{font-family:'Nunito',sans-serif;font-weight:800;font-size:24px;line-height:1.3;color:var(--ink);margin-top:2px}
   .status{margin-top:6px;min-height:22px;font-weight:800;color:var(--sky);font-size:14px}
@@ -144,7 +149,7 @@
     ["all"].concat(chapters).forEach(c => {
       const b = document.createElement("button");
       b.className = "chip" + (String(c) === String(chapter) ? " active" : "");
-      b.textContent = c === "all" ? "全部 All" : "第" + c + "课";
+      b.textContent = c === "all" ? "全部 All" : window.chapterLabel(c);
       b.onclick = () => { chapter = c; renderChips(); renderWords(); };
       wrap.appendChild(b);
     });
@@ -198,9 +203,20 @@
     });
     const wl = $("wordline");
     wl.classList.remove("hidden");
-    wl.innerHTML = '<div class="pyfull"></div><div class="en"></div>';
-    wl.firstChild.textContent = parts.length === n ? "" : cur.p;
-    wl.lastChild.textContent = cur.e;
+    wl.innerHTML = '<div class="pyfull"></div><div class="en"></div><div class="ex"></div>';
+    wl.querySelector(".pyfull").textContent = parts.length === n ? "" : cur.p;
+    wl.querySelector(".en").textContent = cur.e;
+    const ex = wl.querySelector(".ex");
+    (cur.s || "").split(/\n+/).filter(Boolean).forEach(line => {
+      const row = document.createElement("div"), k = line.indexOf(cur.h);
+      if (k >= 0){
+        const b = document.createElement("b");
+        b.textContent = cur.h;
+        row.append(line.slice(0, k), b, line.slice(k + cur.h.length));
+      } else row.textContent = line;
+      ex.appendChild(row);
+    });
+    $("stage").classList.toggle("write", /识写/.test(cur.z || ""));
     $("controls").style.display = "flex";
     $("status").textContent = "";
   }
@@ -328,13 +344,13 @@
     $("hint").textContent = "Loading words…";
     window.loadWords().then(words => {
       WORDS = words;
-      chapters = Array.from(new Set(WORDS.map(w => w.c))).sort((a, b) => a - b);
+      chapters = window.orderChapters(WORDS);
       $("hint").textContent = "👇 Tap a word below to begin";
       renderChips();
       renderWords();
     }).catch(err => {
       $("hint").innerHTML = (err && err.message === "NO_URL")
-        ? "Setup needed: paste your Google Sheet link into words.js."
+        ? "Setup needed: paste your Google Sheet link into config.js."
         : "Couldn’t load the word list. <button class=\"btn\" id=\"retry\">Retry</button>";
       const r = $("retry"); if (r) r.onclick = boot;
     });

@@ -560,6 +560,7 @@
 
 </div>
 
+<script src="config.js"></script>
 <script src="words.js"></script>
 <script>
 (function(){
@@ -663,7 +664,7 @@
     ALL_CHAPTERS.forEach(c => {
       const btn = document.createElement("button");
       btn.className = "chip" + (scope.chapters.has(c) ? " active" : "");
-      btn.textContent = "第" + c + "课";
+      btn.textContent = window.chapterLabel(c);
       btn.addEventListener("click", () => {
         if (scope.chapters.has(c)) { if (scope.chapters.size > 1) scope.chapters.delete(c); }
         else scope.chapters.add(c);
@@ -741,7 +742,7 @@
     const q = state.queue[state.idx];
     $("q-kicker").textContent = "Question " + (state.idx + 1) + " of " + total + " · " + MODES[state.mode].kicker;
     $("q-hanzi").textContent = q.word.h;
-    $("q-sub").textContent = "第" + q.word.c + "课";
+    $("q-sub").textContent = window.chapterLabel(q.word.c);
     $("progress-fill").style.width = Math.round((state.idx / total) * 100) + "%";
     $("feedback-msg").className = "feedback-msg";
     $("feedback-msg").textContent = "";
@@ -1266,7 +1267,7 @@
     window.loadWords().then(words => {
       VOCAB = words;
       ALL_GRADES = Array.from(new Set(VOCAB.map(w => w.g))).sort();
-      ALL_CHAPTERS = Array.from(new Set(VOCAB.map(w => w.c))).sort((a, b) => a - b);
+      ALL_CHAPTERS = window.orderChapters(VOCAB);
       scope = { grades: new Set(ALL_GRADES), chapters: new Set(ALL_CHAPTERS) };
       loadScopePrefs();
       renderScopeChips();
@@ -1282,7 +1283,7 @@
       else $("load-msg").classList.add("hidden");
     }).catch(err => {
       const noUrl = err && err.message === "NO_URL";
-      showLoadMsg(noUrl ? "Setup needed: paste your Google Sheet link into words.js."
+      showLoadMsg(noUrl ? "Setup needed: paste your Google Sheet link into config.js."
         : "Couldn’t load the word list. Check your connection. <button class=\"scope-reset\" id=\"retry\">Retry</button>");
       const r = $("retry"); if (r) r.onclick = boot;
     });
