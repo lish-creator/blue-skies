@@ -75,6 +75,8 @@
   @keyframes inNext{from{transform:translateX(46px);opacity:0}to{transform:none;opacity:1}}
   @keyframes inPrev{from{transform:translateX(-46px);opacity:0}to{transform:none;opacity:1}}
   .chars.go-next{animation:inNext .28s ease}.chars.go-prev{animation:inPrev .28s ease}
+  .wbtn.flag{box-shadow:inset 0 0 0 2px var(--coral)}
+  .empty{grid-column:1/-1;color:var(--soft);font-weight:700;font-size:14px;padding:14px 4px;text-align:center}
   .foot{margin-top:22px;color:var(--soft);font-size:11.5px;line-height:1.5;text-align:center}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -98,10 +100,12 @@
       <button class="btn" id="next" aria-label="Next word">Next ›</button>
       <button class="btn on" id="sound" aria-pressed="true">🔊 Sound on</button>
       <button class="btn" id="trace">✍️ Trace it</button>
+      <button class="btn" id="wrong" aria-pressed="false">📌 Add to wrong list</button>
     </div>
     <div class="swipehint" id="swipehint" style="display:none">👈 Swipe the card to change word 👉</div>
   </div>
 
+  <div class="chips" id="tabs"></div>
   <p class="count" id="count"></p>
   <div class="words" id="words"></div>
   <p class="foot">Stroke data: Hanzi Writer / Make Me a Hanzi (Arphic Public License).</p>
@@ -112,7 +116,7 @@
   "use strict";
   let WORDS = [];
   const $ = id => document.getElementById(id);
-  let scope = null, cur = null, writers = [], runId = 0, voice = null, tracing = false, soundOn = true;
+  let scope = null, tab = "scope", cur = null, writers = [], runId = 0, voice = null, tracing = false, soundOn = true;
 
   function pickVoice(){
     try {
@@ -122,6 +126,10 @@
   }
   pickVoice();
   try { speechSynthesis.onvoiceschanged = pickVoice; } catch(e) {}
+
+  const wrongSet = new Set();
+  try { JSON.parse(localStorage.getItem("stroke_wrong_v1") || "[]").forEach(h => wrongSet.add(h)); } catch(e) {}
+  function saveWrong(){ try { localStorage.setItem("stroke_wrong_v1", JSON.stringify(Array.from(wrongSet))); } catch(e) {} }
 
   function say(text){
     return new Promise(res => {
@@ -160,17 +168,26 @@
   function renderWords(){
     const list = currentList();
     const cnt = $("count");
-    cnt.textContent = scope ? scope.grade + " · " + scope.chapters.map(window.chapterLabel).join("、") + " · " + list.length + " words  " : "";
-    if (scope){
+    cnt.textContent = "";
+    if (tab === "wrong") cnt.textContent = list.length + " words to revise";
+    else if (scope){
+      cnt.textContent = scope.grade + " · " + scope.chapters.map(window.chapterLabel).join("、") + " · " + list.length + " words  ";
       const a = document.createElement("a");
       a.href = "index.html"; a.textContent = "Change"; a.style.color = "var(--sky)";
       cnt.appendChild(a);
     }
     const wrap = $("words");
     wrap.innerHTML = "";
+    if (!list.length){
+      const m = document.createElement("div");
+      m.className = "empty";
+      m.textContent = tab === "wrong" ? "No words yet. Open a word and tap “Add to wrong list”." : "";
+      wrap.appendChild(m);
+      return;
+    }
     list.forEach(w => {
       const b = document.createElement("button");
-      b.className = "wbtn" + (cur && cur.h === w.h ? " sel" : "");
+      b.className = "wbtn" + (cur && cur.h === w.h ? " sel" : "") + (tab !== "wrong" && wrongSet.has(w.h) ? " flag" : "");
       b.textContent = w.h;
       b.onclick = () => { selectWord(w); window.scrollTo({ top: 0, behavior: "smooth" }); };
       wrap.appendChild(b);
@@ -294,11 +311,34 @@
     });
   }
 
-  function currentList(){ return scope ? WORDS.filter(w => w.g === scope.grade && scope.chapters.indexOf(w.c) >= 0) : []; }
+  function scopedWords(){ return scope ? WORDS.filter(w => w.g === scope.grade && scope.chapters.indexOf(w.c) >= 0) : []; }
+  function wrongWords(){
+    const seen = new Set();
+    return WORDS.filter(w => wrongSet.has(w.h) && !seen.has(w.h) && seen.add(w.h));
+  }
+  function currentList(){ return tab === "wrong" ? wrongWords() : scopedWords(); }
+  function renderTabs(){
+    const wrap = $("tabs");
+    wrap.innerHTML = "";
+    [["scope", "Chapter words (" + scopedWords().length + ")"], ["wrong", "📌 Wrong list (" + wrongWords().length + ")"]].forEach(([k, label]) => {
+      const b = document.createElement("button");
+      b.className = "chip" + (tab === k ? " active" : "");
+      b.textContent = label;
+      b.onclick = () => { tab = k; renderTabs(); renderWords(); };
+      wrap.appendChild(b);
+    });
+  }
+  function paintWrongBtn(){
+    const b = $("wrong"), on = !!cur && wrongSet.has(cur.h);
+    b.textContent = on ? "✓ In wrong list" : "📌 Add to wrong list";
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
   function selectWord(w, dir){
     cur = w;
     renderWords();
     buildStage();
+    paintWrongBtn();
     const holder = $("chars");
     holder.classList.remove("go-next", "go-prev");
     if (dir){ void holder.offsetWidth; holder.classList.add(dir > 0 ? "go-next" : "go-prev"); }
@@ -315,6 +355,16 @@
 
   $("play").onclick = play;
   $("trace").onclick = trace;
+  $("wrong").onclick = () => {
+    if (!cur) return;
+    const adding = !wrongSet.has(cur.h);
+    if (adding) wrongSet.add(cur.h); else wrongSet.delete(cur.h);
+    saveWrong();
+    paintWrongBtn();
+    renderTabs();
+    renderWords();
+    $("status").textContent = adding ? "Added to your wrong list" : "Removed from your wrong list";
+  };
   try { soundOn = localStorage.getItem("stroke_sound") !== "off"; } catch(e) {}
   function paintSound(){
     const b = $("sound");
@@ -362,15 +412,18 @@
     window.loadWords().then(words => {
       WORDS = words;
       scope = readScope();
-      if (!scope || !currentList().length){
+      if (!scopedWords().length) scope = null;
+      try { if (new URLSearchParams(location.search).get("tab") === "wrong") tab = "wrong"; } catch(e) {}
+      if (!scope && wrongWords().length) tab = "wrong";
+      if (!scope && tab !== "wrong"){
         const raw = rawScope();
-        scope = null;
         $("hint").innerHTML = 'Choose a 年级 and 章节 on the main page first.<br><a href="index.html" style="color:var(--sky)">Go to the main page</a>'
           + '<div style="font-size:11.5px;font-weight:600;margin-top:10px"></div>';
         $("hint").lastChild.textContent = "Selection found: " + (raw || "nothing saved") + " · words loaded: " + WORDS.length;
       } else {
         $("hint").textContent = "👇 Tap a word below to begin";
       }
+      renderTabs();
       renderWords();
     }).catch(err => {
       $("hint").innerHTML = (err && err.message === "NO_URL")

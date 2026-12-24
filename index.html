@@ -236,7 +236,7 @@
   .result-wrap .score-line b { color: var(--ink); }
   .review-list { text-align: left; display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
   .review-item { background: var(--card); border-radius: var(--radius-md); padding: 12px 14px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 12px; }
-  .review-item .rh { font-family: 'Noto Sans SC', sans-serif; font-size: 20px; font-weight: 700; flex-shrink: 0; width: 40px; }
+  .review-item .rh { font-family: 'Noto Sans SC', sans-serif; font-size: 20px; font-weight: 700; flex-shrink: 0; min-width: 40px; }
   .review-item .rt { flex: 1; font-size: 13.5px; }
   .review-item .rt .a { color: var(--ink-soft); }
   .review-item .rt .b { color: var(--wrong); font-weight: 700; }
@@ -375,6 +375,10 @@
   }
   .ws-blank.filled { border-color: var(--sky); color: var(--sky); }
 
+  .pin-btn { border: none; border-radius: 999px; padding: 7px 12px; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 12.5px; background: var(--sky-soft); color: var(--sky); cursor: pointer; flex-shrink: 0; }
+  .pin-btn.on { background: var(--jade); color: #fff; }
+  .pin-all { width: 100%; margin-bottom: 10px; border: none; border-radius: 999px; padding: 11px; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 14.5px; background: var(--sky-soft); color: var(--sky); cursor: pointer; }
+  .pin-all[disabled] { background: var(--jade-soft); color: var(--jade); cursor: default; }
   .hidden { display: none !important; }
   @media (prefers-reduced-motion: reduce) { .bubble, .confetti-piece, .ws-burst-particle { animation: none !important; } }
   .confetti-piece { position: fixed; top: -20px; width: 8px; height: 14px; z-index: 50; pointer-events: none; animation: fall linear forwards; }
@@ -577,6 +581,14 @@
   const ENCOURAGE_OK = ["太棒了！Nice one!","了不起！Great job!","你真棒！Keep going!","非常好！Excellent!","继续加油！On a roll!","真厉害！Awesome!"];
   const ENCOURAGE_NO = ["别灰心，再试试！Almost — keep going.","没关系，下一题！No worries, next one.","加把劲！You'll get the next one."];
   const MIN_WORDS = 4;
+  const WRONG = "__wrong__";
+  const wrongSet = new Set();
+  try { JSON.parse(localStorage.getItem("stroke_wrong_v1") || "[]").forEach(h => wrongSet.add(h)); } catch(e) {}
+  function saveWrong(){ try { localStorage.setItem("stroke_wrong_v1", JSON.stringify(Array.from(wrongSet))); } catch(e) {} }
+  function wrongWords(){ const seen = new Set(); return VOCAB.filter(w => wrongSet.has(w.h) && !seen.has(w.h) && seen.add(w.h)); }
+  function minWords(){ return scope.grade === WRONG ? 1 : MIN_WORDS; }
+  function distractorPool(){ return scope.grade === WRONG ? VOCAB : getFilteredVocab(); }
+  function toggleWrong(h){ if (wrongSet.has(h)) wrongSet.delete(h); else wrongSet.add(h); saveWrong(); renderScopeChips(); }
 
   let ALL_GRADES = [], ALL_CHAPTERS = [];
 
@@ -623,6 +635,7 @@
   }
 
   function getFilteredVocab(){
+    if (scope.grade === WRONG) return wrongWords();
     return scope.grade ? VOCAB.filter(w => w.g === scope.grade && scope.chapters.has(w.c)) : [];
   }
 
@@ -642,13 +655,22 @@
       });
       gradeWrap.appendChild(btn);
     });
+    const wb = document.createElement("button");
+    wb.className = "chip" + (scope.grade === WRONG ? " active" : "");
+    wb.textContent = "📌 Wrong list (" + wrongWords().length + ")";
+    wb.addEventListener("click", () => {
+      scope.grade = scope.grade === WRONG ? null : WRONG;
+      scope.chapters = new Set();
+      onScopeChange();
+    });
+    gradeWrap.appendChild(wb);
 
     const chapWrap = $("chapter-chips");
     chapWrap.innerHTML = "";
-    if (!scope.grade) {
+    if (!scope.grade || scope.grade === WRONG) {
       const hint = document.createElement("span");
       hint.className = "scope-count";
-      hint.textContent = "Pick a 年级 first";
+      hint.textContent = scope.grade === WRONG ? "All your wrong words are included" : "Pick a 年级 first";
       chapWrap.appendChild(hint);
     }
     chaptersForGrade(scope.grade).forEach(c => {
@@ -666,7 +688,7 @@
   }
 
   function onScopeChange(){
-    try { localStorage.setItem("vocab_scope_v2", JSON.stringify({ grade: scope.grade, chapters: Array.from(scope.chapters) })); } catch(e) {}
+    if (scope.grade !== WRONG) try { localStorage.setItem("vocab_scope_v2", JSON.stringify({ grade: scope.grade, chapters: Array.from(scope.chapters) })); } catch(e) {}
     renderScopeChips();
     updateStats();
   }
@@ -676,16 +698,21 @@
     const el = $("scope-count");
     const all = chaptersForGrade(scope.grade);
     const toggle = $("scope-select-all");
-    toggle.style.visibility = scope.grade ? "visible" : "hidden";
+    toggle.style.visibility = scope.grade && scope.grade !== WRONG ? "visible" : "hidden";
     toggle.textContent = all.length && scope.chapters.size === all.length ? "Clear" : "Select all";
     el.classList.remove("warn");
     if (!scope.grade) {
       el.classList.add("warn");
       el.textContent = "Pick a 年级 and 章节 to start";
+    } else if (scope.grade === WRONG) {
+      if (n === 0) {
+        el.classList.add("warn");
+        el.textContent = "Your wrong list is empty. Save words from the results screen or the stroke page.";
+      } else el.innerHTML = "<b>" + n + "</b> wrong " + (n === 1 ? "word" : "words") + " selected";
     } else if (scope.chapters.size === 0) {
       el.classList.add("warn");
       el.textContent = "Pick one or more 章节";
-    } else if (n < MIN_WORDS) {
+    } else if (n < minWords()) {
       el.classList.add("warn");
       el.textContent = n + " words selected — pick at least " + MIN_WORDS + " to play";
     } else {
@@ -693,7 +720,7 @@
     }
     document.querySelectorAll(".mode-card").forEach(card => {
       if (card.dataset.mode === "stroke") return;
-      card.classList.toggle("disabled", n < MIN_WORDS);
+      card.classList.toggle("disabled", n < minWords());
     });
   }
 
@@ -724,9 +751,10 @@
 
   function startQuiz(mode){
     const pool = getFilteredVocab();
-    if (pool.length < MIN_WORDS) return;
+    if (pool.length < minWords()) return;
     state.mode = mode;
-    state.queue = shuffle(pool).map(w => buildQuestion(w, mode, pool));
+    const dp = distractorPool();
+    state.queue = shuffle(pool).map(w => buildQuestion(w, mode, dp));
     state.idx = 0;
     state.correctCount = 0;
     state.streak = 0;
@@ -834,20 +862,44 @@
       div.className = "review-empty";
       div.textContent = "全对！You matched every word correctly. 🎉";
       container.appendChild(div);
-    } else {
-      const list = document.createElement("div");
-      list.className = "review-list";
-      mistakes.forEach(m => {
-        const row = document.createElement("div");
-        row.className = "review-item";
-        row.innerHTML =
-          '<div class="rh hanzi">' + m.h + '</div>' +
-          '<div class="rt"><div class="a">correct: <b style="color:var(--jade)">' + m.correct + '</b></div>' +
-          '<div class="b">you chose: ' + m.chosen + '</div></div>';
-        list.appendChild(row);
-      });
-      container.appendChild(list);
+      return;
     }
+    const all = document.createElement("button");
+    all.className = "pin-all";
+    container.appendChild(all);
+    const list = document.createElement("div");
+    list.className = "review-list";
+    const pins = [];
+    const refresh = () => {
+      pins.forEach(([b, h]) => {
+        const on = wrongSet.has(h);
+        b.textContent = on ? "✓ Saved" : "📌 Save";
+        b.classList.toggle("on", on);
+      });
+      const missing = mistakes.filter(m => !wrongSet.has(m.h)).length;
+      all.textContent = missing ? "📌 Add all " + missing + " to wrong list" : "✓ All added to wrong list";
+      all.disabled = !missing;
+    };
+    mistakes.forEach(m => {
+      const row = document.createElement("div");
+      row.className = "review-item";
+      row.innerHTML =
+        '<div class="rh hanzi">' + m.h + '</div>' +
+        '<div class="rt"><div class="a">correct: <b style="color:var(--jade)">' + m.correct + '</b></div>' +
+        '<div class="b">you chose: ' + m.chosen + '</div></div>';
+      const pin = document.createElement("button");
+      pin.className = "pin-btn";
+      pin.addEventListener("click", () => { toggleWrong(m.h); refresh(); });
+      row.appendChild(pin);
+      pins.push([pin, m.h]);
+      list.appendChild(row);
+    });
+    all.addEventListener("click", () => {
+      mistakes.forEach(m => wrongSet.add(m.h));
+      saveWrong(); renderScopeChips(); refresh();
+    });
+    container.appendChild(list);
+    refresh();
   }
 
   function burstConfetti(){
@@ -868,7 +920,7 @@
 
   function startBubblePop(){
     const pool = getFilteredVocab();
-    if (pool.length < MIN_WORDS) return;
+    if (pool.length < minWords()) return;
     bubble.queue = shuffle(pool);
     bubble.idx = 0; bubble.score = 0; bubble.streak = 0; bubble.mistakes = [];
     $("bubble-score").textContent = "0";
@@ -905,7 +957,7 @@
       (target.p + "  ·  " + target.e);
     $("bubble-progress").style.width = Math.round((bubble.idx / bubble.queue.length) * 100) + "%";
 
-    const others = shuffle(getFilteredVocab().filter(w => w.h !== target.h)).slice(0, 4);
+    const others = shuffle(distractorPool().filter(w => w.h !== target.h)).slice(0, 4);
     const bubbles = shuffle([target, ...others]);
     const fieldW = field.clientWidth || 320;
     const laneW = fieldW / bubbles.length;
@@ -1052,10 +1104,10 @@
 
   function startWordSearch(){
     const pool = getFilteredVocab();
-    if (pool.length < MIN_WORDS) return;
+    if (pool.length < minWords()) return;
     ws.queue = shuffle(pool);
     ws.idx = 0; ws.score = 0; ws.mistakes = [];
-    ws.charPool = buildCharPool(pool);
+    ws.charPool = buildCharPool(distractorPool());
     $("ws-score").textContent = "0";
     showScreen("wordsearch");
     nextWordSearchRound();
@@ -1234,7 +1286,7 @@
       if (m === "bubble") startBubblePop();
       else if (m === "wordsearch") startWordSearch();
       else if (m === "stroke") {
-        const q = scope.grade && scope.chapters.size
+        const q = scope.grade === WRONG ? "?tab=wrong" : scope.grade && scope.chapters.size
           ? "?s=" + encodeURIComponent(JSON.stringify({ grade: scope.grade, chapters: Array.from(scope.chapters) })) : "";
         location.href = "stroke-order.html" + q;
       }
