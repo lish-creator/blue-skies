@@ -580,7 +580,7 @@
 
   let ALL_GRADES = [], ALL_CHAPTERS = [];
 
-  let scope = { grades: new Set(ALL_GRADES), chapters: new Set(ALL_CHAPTERS) };
+  let scope = { grade: null, chapters: new Set() };
 
   let state = {
     mode: null, queue: [], idx: 0, correctCount: 0, streak: 0, mistakes: [], locked: false
@@ -623,37 +623,21 @@
   }
 
   function getFilteredVocab(){
-    return VOCAB.filter(w => scope.grades.has(w.g) && scope.chapters.has(w.c));
+    return scope.grade ? VOCAB.filter(w => w.g === scope.grade && scope.chapters.has(w.c)) : [];
   }
 
-  function loadScopePrefs(){
-    const savedGrades = safeGet("vocab_scope_grades", null);
-    const savedChapters = safeGet("vocab_scope_chapters", null);
-    if (savedGrades && savedGrades.length) scope.grades = new Set(savedGrades.filter(g => ALL_GRADES.includes(g)));
-    if (savedChapters && savedChapters.length) scope.chapters = new Set(savedChapters.filter(c => ALL_CHAPTERS.includes(c)));
-    const seenG = safeGet("vocab_seen_grades", []), seenC = safeGet("vocab_seen_chapters", []);
-    ALL_GRADES.forEach(g => { if (!seenG.includes(g)) scope.grades.add(g); });
-    ALL_CHAPTERS.forEach(c => { if (!seenC.includes(c)) scope.chapters.add(c); });
-    safeSet("vocab_seen_grades", ALL_GRADES);
-    safeSet("vocab_seen_chapters", ALL_CHAPTERS);
-    if (scope.grades.size === 0) scope.grades = new Set(ALL_GRADES);
-    if (scope.chapters.size === 0) scope.chapters = new Set(ALL_CHAPTERS);
-  }
-  function saveScopePrefs(){
-    safeSet("vocab_scope_grades", Array.from(scope.grades));
-    safeSet("vocab_scope_chapters", Array.from(scope.chapters));
-  }
+  function chaptersForGrade(g){ return g ? window.orderChapters(VOCAB.filter(w => w.g === g)) : []; }
 
   function renderScopeChips(){
     const gradeWrap = $("grade-chips");
     gradeWrap.innerHTML = "";
     ALL_GRADES.forEach(g => {
       const btn = document.createElement("button");
-      btn.className = "chip" + (scope.grades.has(g) ? " active" : "");
+      btn.className = "chip" + (scope.grade === g ? " active" : "");
       btn.textContent = g;
       btn.addEventListener("click", () => {
-        if (scope.grades.has(g)) { if (scope.grades.size > 1) scope.grades.delete(g); }
-        else scope.grades.add(g);
+        scope.grade = scope.grade === g ? null : g;
+        scope.chapters = new Set();
         onScopeChange();
       });
       gradeWrap.appendChild(btn);
@@ -661,13 +645,18 @@
 
     const chapWrap = $("chapter-chips");
     chapWrap.innerHTML = "";
-    ALL_CHAPTERS.forEach(c => {
+    if (!scope.grade) {
+      const hint = document.createElement("span");
+      hint.className = "scope-count";
+      hint.textContent = "Pick a 年级 first";
+      chapWrap.appendChild(hint);
+    }
+    chaptersForGrade(scope.grade).forEach(c => {
       const btn = document.createElement("button");
       btn.className = "chip" + (scope.chapters.has(c) ? " active" : "");
       btn.textContent = window.chapterLabel(c);
       btn.addEventListener("click", () => {
-        if (scope.chapters.has(c)) { if (scope.chapters.size > 1) scope.chapters.delete(c); }
-        else scope.chapters.add(c);
+        if (scope.chapters.has(c)) scope.chapters.delete(c); else scope.chapters.add(c);
         onScopeChange();
       });
       chapWrap.appendChild(btn);
@@ -677,7 +666,6 @@
   }
 
   function onScopeChange(){
-    saveScopePrefs();
     renderScopeChips();
     updateStats();
   }
@@ -685,14 +673,25 @@
   function updateScopeSummary(){
     const n = getFilteredVocab().length;
     const el = $("scope-count");
-    if (n < MIN_WORDS) {
+    const all = chaptersForGrade(scope.grade);
+    const toggle = $("scope-select-all");
+    toggle.style.visibility = scope.grade ? "visible" : "hidden";
+    toggle.textContent = all.length && scope.chapters.size === all.length ? "Clear" : "Select all";
+    el.classList.remove("warn");
+    if (!scope.grade) {
+      el.classList.add("warn");
+      el.textContent = "Pick a 年级 and 章节 to start";
+    } else if (scope.chapters.size === 0) {
+      el.classList.add("warn");
+      el.textContent = "Pick one or more 章节";
+    } else if (n < MIN_WORDS) {
       el.classList.add("warn");
       el.textContent = n + " words selected — pick at least " + MIN_WORDS + " to play";
     } else {
-      el.classList.remove("warn");
       el.innerHTML = "<b>" + n + "</b> words selected";
     }
     document.querySelectorAll(".mode-card").forEach(card => {
+      if (card.dataset.mode === "stroke") return;
       card.classList.toggle("disabled", n < MIN_WORDS);
     });
   }
@@ -1254,8 +1253,8 @@
     else startQuiz(state.mode);
   });
   $("scope-select-all").addEventListener("click", () => {
-    scope.grades = new Set(ALL_GRADES);
-    scope.chapters = new Set(ALL_CHAPTERS);
+    const all = chaptersForGrade(scope.grade);
+    scope.chapters = scope.chapters.size === all.length ? new Set() : new Set(all);
     onScopeChange();
   });
 
@@ -1266,10 +1265,8 @@
     showLoadMsg("Loading words…");
     window.loadWords().then(words => {
       VOCAB = words;
-      ALL_GRADES = Array.from(new Set(VOCAB.map(w => w.g))).sort();
-      ALL_CHAPTERS = window.orderChapters(VOCAB);
-      scope = { grades: new Set(ALL_GRADES), chapters: new Set(ALL_CHAPTERS) };
-      loadScopePrefs();
+      ALL_GRADES = Array.from(new Set(VOCAB.map(w => w.g)));
+      scope = { grade: null, chapters: new Set() };
       renderScopeChips();
       updateStats();
       showScreen("home");
