@@ -666,6 +666,7 @@
   }
 
   function onScopeChange(){
+    try { localStorage.setItem("vocab_scope_v2", JSON.stringify({ grade: scope.grade, chapters: Array.from(scope.chapters) })); } catch(e) {}
     renderScopeChips();
     updateStats();
   }

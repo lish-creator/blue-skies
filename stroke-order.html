@@ -102,7 +102,6 @@
     <div class="swipehint" id="swipehint" style="display:none">👈 Swipe the card to change word 👉</div>
   </div>
 
-  <div class="chips" id="chips"></div>
   <p class="count" id="count"></p>
   <div class="words" id="words"></div>
   <p class="foot">Stroke data: Hanzi Writer / Make Me a Hanzi (Arphic Public License).</p>
@@ -113,7 +112,7 @@
   "use strict";
   let WORDS = [];
   const $ = id => document.getElementById(id);
-  let chapter = "all", cur = null, writers = [], runId = 0, voice = null, tracing = false, soundOn = true;
+  let scope = null, cur = null, writers = [], runId = 0, voice = null, tracing = false, soundOn = true;
 
   function pickVoice(){
     try {
@@ -142,23 +141,23 @@
   }
   function stopSpeech(){ try { speechSynthesis.cancel(); } catch(e) {} }
 
-  let chapters = [];
-
-  function renderChips(){
-    const wrap = $("chips");
-    wrap.innerHTML = "";
-    ["all"].concat(chapters).forEach(c => {
-      const b = document.createElement("button");
-      b.className = "chip" + (String(c) === String(chapter) ? " active" : "");
-      b.textContent = c === "all" ? "全部 All" : window.chapterLabel(c);
-      b.onclick = () => { chapter = c; renderChips(); renderWords(); };
-      wrap.appendChild(b);
-    });
+  function readScope(){
+    try {
+      const v = JSON.parse(localStorage.getItem("vocab_scope_v2") || "null");
+      if (v && v.grade && v.chapters && v.chapters.length) return v;
+    } catch(e) {}
+    return null;
   }
 
   function renderWords(){
-    const list = WORDS.filter(w => chapter === "all" || w.c === chapter);
-    $("count").textContent = list.length + " words";
+    const list = currentList();
+    const cnt = $("count");
+    cnt.textContent = scope ? scope.grade + " · " + scope.chapters.map(window.chapterLabel).join("、") + " · " + list.length + " words  " : "";
+    if (scope){
+      const a = document.createElement("a");
+      a.href = "index.html"; a.textContent = "Change"; a.style.color = "var(--sky)";
+      cnt.appendChild(a);
+    }
     const wrap = $("words");
     wrap.innerHTML = "";
     list.forEach(w => {
@@ -287,7 +286,7 @@
     });
   }
 
-  function currentList(){ return WORDS.filter(w => chapter === "all" || w.c === chapter); }
+  function currentList(){ return scope ? WORDS.filter(w => w.g === scope.grade && scope.chapters.indexOf(w.c) >= 0) : []; }
   function selectWord(w, dir){
     cur = w;
     renderWords();
@@ -354,9 +353,13 @@
     $("hint").textContent = "Loading words…";
     window.loadWords().then(words => {
       WORDS = words;
-      chapters = window.orderChapters(WORDS);
-      $("hint").textContent = "👇 Tap a word below to begin";
-      renderChips();
+      scope = readScope();
+      if (!scope || !currentList().length){
+        scope = null;
+        $("hint").innerHTML = 'Choose a 年级 and 章节 on the main page first.<br><a href="index.html" style="color:var(--sky)">Go to the main page</a>';
+      } else {
+        $("hint").textContent = "👇 Tap a word below to begin";
+      }
       renderWords();
     }).catch(err => {
       $("hint").innerHTML = (err && err.message === "NO_URL")
