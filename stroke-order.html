@@ -96,7 +96,7 @@
       <button class="btn" id="prev" aria-label="Previous word">‹ Prev</button>
       <button class="btn main" id="play">▶ Play again</button>
       <button class="btn" id="next" aria-label="Next word">Next ›</button>
-      <button class="btn" id="slow">🐢 Slow</button>
+      <button class="btn on" id="sound" aria-pressed="true">🔊 Sound on</button>
       <button class="btn" id="trace">✍️ Trace it</button>
     </div>
     <div class="swipehint" id="swipehint" style="display:none">👈 Swipe the card to change word 👉</div>
@@ -113,7 +113,7 @@
   "use strict";
   let WORDS = [];
   const $ = id => document.getElementById(id);
-  let chapter = "all", cur = null, writers = [], runId = 0, slow = false, voice = null, tracing = false;
+  let chapter = "all", cur = null, writers = [], runId = 0, voice = null, tracing = false, soundOn = true;
 
   function pickVoice(){
     try {
@@ -126,6 +126,7 @@
 
   function say(text){
     return new Promise(res => {
+      if (!soundOn) return res();
       try {
         if (!("speechSynthesis" in window)) return res();
         const u = new SpeechSynthesisUtterance(text);
@@ -197,7 +198,7 @@
         width: per, height: per, padding: 8,
         strokeColor: "#0F3B3E", radicalColor: "#E0714F", outlineColor: "#CDEAE9",
         highlightColor: "#2E7DAF", drawingColor: "#1E8A85",
-        strokeAnimationSpeed: slow ? 0.55 : 1.1, delayBetweenStrokes: 220, strokeFadeDuration: 250,
+        strokeAnimationSpeed: 1.1, delayBetweenStrokes: 220, strokeFadeDuration: 250,
         ...(window.__strokeLoader ? { charDataLoader: window.__strokeLoader } : {})
       }));
     });
@@ -257,7 +258,7 @@
     }
     if (id !== runId) return;
     setCells(-1, chars.length);
-    $("status").textContent = "✓ 完成！" + (missing.length ? " (no data: " + missing.join("") + ")" : "");
+    $("status").textContent = missing.length ? "No stroke data for: " + missing.join("") : "";
     if (chars.length > 1) await say(cur.h);
   }
 
@@ -307,6 +308,20 @@
 
   $("play").onclick = play;
   $("trace").onclick = trace;
+  try { soundOn = localStorage.getItem("stroke_sound") !== "off"; } catch(e) {}
+  function paintSound(){
+    const b = $("sound");
+    b.textContent = soundOn ? "🔊 Sound on" : "🔇 Sound off";
+    b.classList.toggle("on", soundOn);
+    b.setAttribute("aria-pressed", String(soundOn));
+  }
+  paintSound();
+  $("sound").onclick = () => {
+    soundOn = !soundOn;
+    if (!soundOn) stopSpeech();
+    try { localStorage.setItem("stroke_sound", soundOn ? "on" : "off"); } catch(e) {}
+    paintSound();
+  };
   $("prev").onclick = () => step(-1);
   $("next").onclick = () => step(1);
   let sx = 0, sy = 0, st = 0, down = false;
@@ -326,11 +341,6 @@
   document.addEventListener("keydown", e => {
     if (e.key === "ArrowRight") step(1); else if (e.key === "ArrowLeft") step(-1);
   });
-  $("slow").onclick = () => {
-    slow = !slow;
-    $("slow").classList.toggle("on", slow);
-    if (cur){ buildStage(); play(); }
-  };
   let rt;
   window.addEventListener("resize", () => {
     clearTimeout(rt);
