@@ -1233,7 +1233,11 @@
       const m = card.dataset.mode;
       if (m === "bubble") startBubblePop();
       else if (m === "wordsearch") startWordSearch();
-      else if (m === "stroke") location.href = "stroke-order.html";
+      else if (m === "stroke") {
+        const q = scope.grade && scope.chapters.size
+          ? "?s=" + encodeURIComponent(JSON.stringify({ grade: scope.grade, chapters: Array.from(scope.chapters) })) : "";
+        location.href = "stroke-order.html" + q;
+      }
       else startQuiz(m);
     });
   });

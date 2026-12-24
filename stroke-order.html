@@ -141,12 +141,20 @@
   }
   function stopSpeech(){ try { speechSynthesis.cancel(); } catch(e) {} }
 
+  function rawScope(){
+    try { return localStorage.getItem("vocab_scope_v2"); } catch(e) { return "(browser storage blocked)"; }
+  }
   function readScope(){
+    let v = null;
     try {
-      const v = JSON.parse(localStorage.getItem("vocab_scope_v2") || "null");
-      if (v && v.grade && v.chapters && v.chapters.length) return v;
+      const p = new URLSearchParams(location.search).get("s");
+      if (p) {
+        v = JSON.parse(p);
+        try { localStorage.setItem("vocab_scope_v2", JSON.stringify(v)); } catch(e) {}
+      }
     } catch(e) {}
-    return null;
+    if (!v) { try { v = JSON.parse(rawScope() || "null"); } catch(e) { v = null; } }
+    return v && v.grade && v.chapters && v.chapters.length ? v : null;
   }
 
   function renderWords(){
@@ -355,8 +363,11 @@
       WORDS = words;
       scope = readScope();
       if (!scope || !currentList().length){
+        const raw = rawScope();
         scope = null;
-        $("hint").innerHTML = 'Choose a 年级 and 章节 on the main page first.<br><a href="index.html" style="color:var(--sky)">Go to the main page</a>';
+        $("hint").innerHTML = 'Choose a 年级 and 章节 on the main page first.<br><a href="index.html" style="color:var(--sky)">Go to the main page</a>'
+          + '<div style="font-size:11.5px;font-weight:600;margin-top:10px"></div>';
+        $("hint").lastChild.textContent = "Selection found: " + (raw || "nothing saved") + " · words loaded: " + WORDS.length;
       } else {
         $("hint").textContent = "👇 Tap a word below to begin";
       }
